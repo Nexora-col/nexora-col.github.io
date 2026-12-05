@@ -15,7 +15,7 @@ const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 export function ico(id, size) {
   const [bg, m, k] = TILES[id] || ['#222', 'm', .6];
   const glow = byId(id)?.brand || (id === 'whatsapp' ? '#25d366' : '#35d0ff');
-  return `<span class="ico ${m === 'w' ? 'white' : m === 'f' ? 'full' : ''}" style="--tile:${bg};--k:${k};--glow:${glow}${size ? `;--s:${size}px` : ''}"><img src="assets/logos/${id}.svg" alt="" loading="lazy"></span>`;
+  return `<span class="ico ${m === 'w' ? 'white' : m === 'f' ? 'full' : ''}${id === 'whatsapp' ? ' bare' : ''}" style="--tile:${bg};--k:${k};--glow:${glow}${size ? `;--s:${size}px` : ''}"><img src="assets/logos/${id}.svg" alt="" loading="lazy"></span>`;
 }
 window.nexoraIco = ico;
 document.querySelectorAll('[data-ico]').forEach(el => {

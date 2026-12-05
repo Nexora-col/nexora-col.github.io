@@ -236,3 +236,10 @@ html{overflow-x:clip}
 @media (max-width:700px){.buy{gap:12px}.buy .p{font-size:32px}.buy .btn{padding:0 18px;white-space:nowrap}.wa-fab{padding:0 8px}}
 @media (max-width:700px){.subx{grid-template-columns:auto 1fr;gap:12px}.subx .btn{grid-column:1/-1;width:100%}.ref .code{font-size:16px;letter-spacing:.02em;padding:16px}}
 .ref .code{background:none;color:var(--ink);cursor:pointer;line-height:1.2}
+/* WhatsApp: solo el logo, sin cuadro */
+.ico.bare{background:none;box-shadow:none;border-radius:0;overflow:visible}.ico.bare::after,.ico.bare::before{display:none}
+.ico.bare img{width:100%;height:100%}
+.wa-fab{background:#fff;color:#0b141a}.wa-fab .ico.bare{--s:36px}
+@media (max-width:700px){.wa-fab{background:none;box-shadow:none;padding:0;height:auto}.wa-fab::before{display:none}.wa-fab .ico.bare{--s:60px;filter:drop-shadow(0 8px 18px rgb(37 211 102/.55))}}
+/* "Más pedido" siempre por encima del logo */
+.card .tag{z-index:5;transform:translateZ(90px)}
