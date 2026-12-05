@@ -1,0 +1,16 @@
+{
+  "name": "NEXORA",
+  "short_name": "NEXORA",
+  "description": "Tus plataformas favoritas en un solo lugar. Pide por WhatsApp y paga por Nequi.",
+  "lang": "es-CO",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05060a",
+  "theme_color": "#05060a",
+  "icons": [
+    { "src": "assets/marca/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/marca/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/marca/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

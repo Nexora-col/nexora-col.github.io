@@ -1,248 +1,131 @@
 <!doctype html>
-<html lang="es" data-type="software" data-radius="soft" data-buttons="pill" data-motion>
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NEXORA: suscripciones de streaming, música e IA en Colombia</title>
-<meta name="description" content="Netflix, Disney+, Spotify, ChatGPT y 24 plataformas más por pantalla o cuenta completa. Arma tu pedido, envíalo por WhatsApp y paga por Nequi.">
+<title>NEXORA · Streaming, música e IA en Colombia</title>
+<meta name="description" content="Netflix, Disney+, Spotify, ChatGPT y 24 plataformas más. Arma tu pedido, envíalo por WhatsApp, paga por Nequi y recibe tu acceso en 15 minutos.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="NEXORA: suscripciones de streaming, música e IA en Colombia">
-<meta property="og:description" content="Arma tu pedido, envíalo por WhatsApp y paga por Nequi. Netflix desde $7.500.">
-<meta property="og:image" content="share.jpg">
+<meta property="og:url" content="https://nexora-col.github.io/">
+<meta property="og:title" content="NEXORA · Streaming, música e IA en Colombia">
+<meta property="og:description" content="Netflix desde $7.500. Arma tu pedido y paga por Nequi.">
+<meta property="og:image" content="https://nexora-col.github.io/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0a0c11">
-<!-- <link rel="canonical" href="https://[dominio de NEXORA]/"> -->
-<meta name="site-kind" content="software">
-<meta name="page-type" content="software">
+<link rel="canonical" href="https://nexora-col.github.io/">
+<link rel="icon" href="assets/marca/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/marca/icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#05060a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,400..600&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/system.css">
-<link rel="stylesheet" href="assets/ui/cards.css">
-<link rel="stylesheet" href="assets/motion/motion.css">
-<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
-<link rel="stylesheet" href="assets/layout/layout.css">
-<link rel="stylesheet" href="assets/icons/icon.css">
-<link rel="stylesheet" href="assets/moments/line-carries-colour/moment.css">
-<style>
-:root {
-  --p-bg: #0a0c11; --p-surface: #12151c; --p-ink: #eef1f6; --p-muted: #98a1b0;
-  --p-accent: #35d0ff; --p-accent-ink: #0a0c11; --p-action: #35d0ff; --p-action-ink: #0a0c11;
-  --p-inv-bg: #eef1f6; --p-inv-surface: #dbdee4; --p-inv-ink: #0a0c11; --p-inv-muted: #55585e;
-  --p-inv-accent: #0a0c11; --p-inv-accent-ink: #eef1f6; --p-inv-action: #0a0c11; --p-inv-action-ink: #eef1f6;
-  --font-display: "Mona Sans", system-ui, sans-serif;
-  --font-text: "Mona Sans", system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 500;
-  --display-tracking: -0.03em;
-  --display-tracking-xl: -0.04em;
-  --display-stretch: 104%;
-  --ly-scale: 0.96;
-}
-</style>
-<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
-<script src="assets/backgrounds/backgrounds.js"></script>
-<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-<link rel="modulepreload" href="assets/moments/moments.js">
-<link rel="modulepreload" href="assets/moments/lib.js">
-<link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
-<link rel="stylesheet" href="nexora.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/nexora.css">
 </head>
 <body>
-<div class="bg-fx" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<!-- type: software (tienda en línea de suscripciones: el selector de plataformas es la interfaz del producto)
-     deal: hero centred, nav centre, close type, footer dark, rhythm space, buttons pill, mark ring, effect gradient-mesh (hero),
-     palette: the client's own (start.mjs brand): night ground and the cyan of the NEXORA catalogue, type mona
-     moments: line-carries-colour (#como) -->
-<header class="nav nav--centre">
-  <div class="wrap nav__bar">
-    <a class="skip-link" href="#top">Ir al contenido</a>
-    <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>NEXORA</a>
-    <nav class="nav__links" aria-label="Principal">
-      <div class="nav__item">
-        <a class="nav__link" href="#precios">Precios <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <div class="nav__menu">
-          <div class="wrap grid">
-            <div class="menu-col span-3">
-              <p class="t-label">Entretenimiento</p>
-              <a href="#precios" data-go-cat="streaming">Películas y series<span>Netflix, Disney+, HBO Max</span></a>
-              <a href="#precios" data-go-cat="tv">TV en vivo y fútbol<span>Win Sports+, DirecTV Go</span></a>
-              <a href="#precios" data-go-cat="musica">Música<span>Spotify, YouTube Premium</span></a>
-            </div>
-            <div class="menu-col span-3">
-              <p class="t-label">Trabajo y estudio</p>
-              <a href="#precios" data-go-cat="trabajo">Diseño y oficina<span>Canva Pro, CapCut, Microsoft 365</span></a>
-              <a href="#precios" data-go-cat="aprende">IA e idiomas<span>ChatGPT Plus, Duolingo</span></a>
-              <a href="#precios" data-go-cat="juegos">Videojuegos<span>Xbox Game Pass</span></a>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="nav__item"><a class="nav__link" href="#como">Compra</a></div>
-      <div class="nav__item"><a class="nav__link" href="#preguntas">Preguntas</a></div>
-    </nav>
-    <div class="nav__actions">
-      <button class="nav__link nav-acc" type="button" data-open-acc><span class="avatar" data-avatar hidden></span><span data-acc-label>Iniciar sesión</span></button>
-      <button class="nav__link nav-cart" type="button" data-open-cart>Tu pedido <span class="count is-zero" data-count>0</span></button>
-      <a class="btn btn--primary" href="https://wa.me/573154686292" data-wa target="_blank" rel="noopener">Pedir por WhatsApp</a>
-    </div>
-    <button class="nav-acc nav-acc--m" type="button" data-open-acc aria-label="Tu cuenta"><span class="avatar" data-avatar hidden></span><svg data-acc-icon width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-    <button class="nav-cart nav-cart--m" type="button" data-open-cart aria-label="Ver tu pedido"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h2l1.6 8.2a1.5 1.5 0 0 0 1.5 1.2h6.3a1.5 1.5 0 0 0 1.5-1.1L17 7H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="16.8" r="1.2" fill="currentColor"/><circle cx="14.5" cy="16.8" r="1.2" fill="currentColor"/></svg><span class="count is-zero" data-count>0</span></button>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menú">
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    </button>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="nav"><div class="wrap">
+  <a class="logo" href="#top"><img src="assets/marca/nexora-icono.svg" alt="" width="46" height="46">NEXORA</a>
+  <nav class="links" aria-label="Principal"><a href="#catalogo">Catálogo</a><a href="#combos">Combos</a><a href="#como">Cómo comprar</a><a href="#preguntas">Preguntas</a></nav>
+  <div class="navr">
+    <button class="nav-btn" type="button" data-open-acc aria-label="Tu cuenta"><span class="avatar" data-avatar hidden></span><svg data-acc-icon viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="tx" data-acc-label>Iniciar sesión</span></button>
+    <button class="nav-btn" type="button" data-open-cart aria-label="Tu pedido"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h2l1.6 8.2a1.5 1.5 0 0 0 1.5 1.2h6.3a1.5 1.5 0 0 0 1.5-1.1L17 7H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="16.8" r="1.2" fill="currentColor"/><circle cx="14.5" cy="16.8" r="1.2" fill="currentColor"/></svg><span class="tx">Tu pedido</span><span class="count is-zero" data-count>0</span></button>
+    <a class="btn btn--p" href="https://wa.me/573154686292" data-wa target="_blank" rel="noopener">Pedir por WhatsApp</a>
   </div>
-</header>
+</div></header>
 
 <main id="top">
-  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text">
-      <div class="hero__c">
-        <a class="pill" href="#como"><span>Pago por Nequi</span><span class="muted">Entrega por WhatsApp</span></a>
-        <h1 id="hero-h">Streaming, música e IA <span class="grad-text">en Colombia</span></h1>
-        <p class="hero__lead">Netflix desde $7.500 al mes. Elige el plan de 28 plataformas, envía tu pedido por WhatsApp y recibe el acceso en el mismo chat.</p>
-        <div class="btn-row">
-          <a class="btn btn--primary" href="https://wa.me/573154686292" data-wa target="_blank" rel="noopener">Pedir por WhatsApp<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-          <a class="btn btn--secondary" href="#precios">Ver los precios</a>
-        </div>
-      </div>
-      <div class="hero__window" data-fx="gradient-mesh" data-fx-seed="4821" role="img" aria-label="Un pedido de Netflix y Spotify por $20.500 enviado a NEXORA por WhatsApp, con el pago por Nequi confirmado">
-        <div class="stage3d" aria-hidden="true">
-          <span class="chip3d " style="--x:5%;--y:10%;--z:90px;--r:-8deg;--d:0s"><img src="assets/icons/brands/netflix.svg" alt="" width="34" height="34"></span>
-          <span class="chip3d " style="--x:89%;--y:8%;--z:120px;--r:10deg;--d:-1.5s"><img src="assets/icons/brands/spotify.svg" alt="" width="34" height="34"></span>
-          <span class="chip3d far" style="--x:4%;--y:66%;--z:70px;--r:6deg;--d:-3s"><img src="assets/icons/brands/youtube.svg" alt="" width="34" height="34"></span>
-          <span class="chip3d far" style="--x:90%;--y:56%;--z:100px;--r:-6deg;--d:-2s"><img src="assets/icons/brands/chatgpt.svg" alt="" width="34" height="34"></span>
-          <span class="chip3d " style="--x:16%;--y:84%;--z:60px;--r:-4deg;--d:-4s"><img src="assets/icons/brands/prime.svg" alt="" width="34" height="34"></span>
-          <span class="chip3d " style="--x:78%;--y:86%;--z:80px;--r:8deg;--d:-.8s"><img src="assets/icons/brands/canva.svg" alt="" width="34" height="34"></span>
-          <span class="chip3d far" style="--x:46%;--y:88%;--z:50px;--r:0deg;--d:-2.6s"><img src="assets/icons/brands/hbo.svg" alt="" width="34" height="34"></span>
-          <span class="chip3d far" style="--x:4%;--y:36%;--z:40px;--r:12deg;--d:-5s"><img src="assets/icons/brands/crunchyroll.svg" alt="" width="34" height="34"></span>
-        </div>
-        <div class="ly-piece wa" aria-hidden="true">
-          <div class="wa__bar"><img src="assets/icons/brands/whatsapp.svg" alt=""><b>NEXORA</b><span>WhatsApp</span><span class="sp"></span><span>Pago por Nequi</span></div>
-          <div class="wa__chat" data-ly-steps="900">
-            <div class="wa__msg wa__msg--me">Hola NEXORA, quiero hacer este pedido:
-              <ul><li><span>Netflix, pantalla original · 30 días</span><span>$12.500</span></li><li><span>Spotify Premium · 1 mes</span><span>$8.000</span></li><li class="tot"><span>Total</span><span>$20.500</span></li></ul>
-            </div>
-            <div class="wa__pay" data-step>Pago por Nequi recibido: $20.500</div>
-            <div class="wa__msg wa__msg--shop" data-step>Listo. Aquí van tus datos de acceso de Netflix y Spotify. Cualquier duda, escríbenos en este chat.</div>
-          </div>
-        </div>
-      </div>
-    </div></div>
-  </section>
-
-  <section class="section" id="precios" style="--h: 2" aria-labelledby="precios-h">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="precios-h">Precios por plataforma. <span class="muted">Pasa el mouse por las tarjetas y elige tu plan.</span></h2>
-      </div>
-      <div class="cat-bar">
-        <div class="search">
-          <label for="buscar">Buscar plataforma</label>
-          <input id="buscar" type="search" autocomplete="off" placeholder="Netflix, Canva, Win…">
-        </div>
-        <div class="tabs" role="group" aria-label="Categorías">
-          <button class="tab" type="button" data-cat="streaming" aria-pressed="true">Películas y series</button>
-          <button class="tab" type="button" data-cat="tv" aria-pressed="false">TV en vivo y fútbol</button>
-          <button class="tab" type="button" data-cat="musica" aria-pressed="false">Música</button>
-          <button class="tab" type="button" data-cat="trabajo" aria-pressed="false">Diseño y oficina</button>
-          <button class="tab" type="button" data-cat="aprende" aria-pressed="false">IA e idiomas</button>
-          <button class="tab" type="button" data-cat="juegos" aria-pressed="false">Videojuegos</button>
-        </div>
-      </div>
-      <div class="shop grid grid--top">
-        <div class="shop__list span-7" data-list role="listbox" aria-label="Plataformas"></div>
-        <div class="det-wrap span-5 start-8"><div class="card det" data-detail aria-live="polite"></div></div>
-      </div>
-      <p class="cat-empty muted" data-catalog-empty hidden>No encontramos esa plataforma. Escríbenos por WhatsApp y te decimos si la conseguimos.</p>
+  <section class="wrap hero" aria-labelledby="hero-h">
+    <div>
+      <span class="kicker" data-ico="whatsapp">Pago por Nequi · entrega por WhatsApp</span>
+      <h1 id="hero-h">Todo tu streaming,<br><span class="gt">en un solo lugar</span></h1>
+      <p class="lead">Netflix desde $7.500 al mes. Elige entre 28 plataformas, arma tu pedido y recibe el acceso en el mismo chat.</p>
+      <div class="row"><a class="btn btn--p" href="#catalogo">Ver el catálogo</a><a class="btn btn--g" href="https://wa.me/573154686292" data-wa target="_blank" rel="noopener">Pedir por WhatsApp</a></div>
+      <div class="trust"><div><b>28</b>plataformas</div><div><b>$7.500</b>desde</div><div><b>15 min</b>entrega</div></div>
     </div>
+    <div class="wall" aria-hidden="true"><div class="wall__in" id="wall"></div></div>
   </section>
 
-  <section class="section ground-surface" id="como" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}' aria-labelledby="como-h">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="como-h">Pedidos en tres pasos. <span class="muted">Sin tarjeta de crédito; la cuenta es opcional.</span></h2>
-      </div>
-      <div class="steps">
-        <article class="card"><div class="mini" role="img" aria-label="Plan de Netflix elegido: pantalla original de 30 días por $12.500"><div class="mini__row"><img src="assets/icons/brands/netflix.svg" alt="" width="22" height="22"><b>Netflix</b></div><div class="mini__plan"><i></i>Pantalla original · 30 días<span>$12.500</span></div><div class="mini__ok"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2bd47a"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#06130c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>En tu pedido</div></div><p class="n grad-text">Paso 1</p><h3>Elige el plan en el catálogo</h3><p>Marca pantalla o cuenta completa y pulsa Agregar al pedido. Puedes llevar varias plataformas juntas.</p></article>
-        <article class="card"><div class="mini" role="img" aria-label="Mensaje de WhatsApp con el pedido y el total de $20.500"><div class="mini__row"><img src="assets/icons/brands/whatsapp.svg" alt="" width="22" height="22"><b>NEXORA</b></div><div class="mini__bubble">Hola NEXORA, quiero hacer este pedido: Netflix y Spotify. Total: $20.500</div></div><p class="n grad-text">Paso 2</p><h3>Envía el pedido por WhatsApp</h3><p>El botón abre WhatsApp con tu lista y el total ya escritos. Solo pulsas enviar.</p></article>
-        <article class="card"><div class="mini" role="img" aria-label="Pago por Nequi de $20.500 recibido y datos de acceso enviados"><div class="mini__row"><img src="assets/icons/brands/whatsapp.svg" alt="" width="22" height="22"><b>NEXORA</b></div><div class="mini__paid"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2bd47a"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#06130c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Pago por Nequi recibido</b></div><div class="mini__sum">$20.500</div><div class="mini__bubble mini__bubble--shop">Listo, aquí van tus datos de acceso.</div></div><p class="n grad-text">Paso 3</p><h3>Paga por Nequi y recibe el acceso</h3><p>Te damos el número de Nequi en el chat. Cuando llega el pago, te enviamos los datos ahí mismo.</p></article>
-      </div>
+  <section class="wrap" aria-label="Por qué NEXORA"><div class="strip">
+    <div><i aria-hidden="true">⚡</i><p style="margin:0"><b>Entrega en 15 min</b><span>De 8 a.m. a 10 p.m.</span></p></div>
+    <div><i aria-hidden="true">🛡️</i><p style="margin:0"><b>Garantía todo el plan</b><span>Si falla, te la reponemos gratis</span></p></div>
+    <div><i aria-hidden="true">💜</i><p style="margin:0"><b>Pago por Nequi</b><span>Pagas cuando confirmamos</span></p></div>
+    <div><i aria-hidden="true">💬</i><p style="margin:0"><b>Atención por WhatsApp</b><span>Te responde una persona</span></p></div>
+  </div></section>
+
+  <section class="sec wrap" id="catalogo" aria-labelledby="cat-h">
+    <h2 class="h2" id="cat-h">Elige tu plataforma</h2><p class="sub">Toca un logo para ver sus planes y agrégalo a tu pedido.</p>
+    <div class="bar">
+      <label class="search"><span aria-hidden="true">🔍</span><span class="sr">Buscar plataforma</span><input id="buscar" type="search" autocomplete="off" placeholder="Buscar plataforma…"></label>
+      <div role="group" aria-label="Categorías" class="tabs" id="tabs"></div>
     </div>
+    <div class="shop" id="shop"><div class="grid" id="grid" role="listbox" aria-label="Plataformas"></div><aside class="det" id="det" aria-live="polite"></aside></div>
+    <p class="empty" id="empty" hidden>No encontramos esa plataforma. Escríbenos por WhatsApp y te decimos si la conseguimos.</p>
   </section>
 
-  <section class="section" id="preguntas" aria-labelledby="preguntas-h">
-    <div class="wrap">
-      <div class="section-head"><h2 id="preguntas-h">Preguntas sobre pantallas, pagos y garantía</h2></div>
-      <div class="grid"><div class="faq span-7">
-        <div class="faq__item"><h3>¿Qué diferencia hay entre pantalla y cuenta completa?</h3><p>Una pantalla es un perfil para ti dentro de una cuenta compartida. La cuenta completa es solo tuya y usas todos sus perfiles.</p></div>
-        <div class="faq__item" data-assumed><h3>¿Qué significa genérica y original?</h3><p>Original es un perfil en una cuenta que se renueva cada mes. Genérica es la opción más económica: los datos de acceso pueden cambiar durante el plazo y te enviamos los nuevos.</p></div>
-        <div class="faq__item" data-assumed><h3>¿Qué pasa si una pantalla deja de funcionar?</h3><p>Escríbenos por WhatsApp dentro del plazo de tu plan y te la reponemos sin costo.</p></div>
-        <div class="faq__item"><h3>¿Cómo pago?</h3><p>Por Nequi. Cuando confirmas el pedido en el chat, te enviamos el número para la transferencia.</p></div>
-      </div>
-      <div class="faq-side span-5 start-8">
-        <div class="wa" role="img" aria-label="Chat de WhatsApp: un cliente renueva su Netflix de 30 días por $12.500 pagando por Nequi">
-          <div class="wa__bar"><img src="assets/icons/brands/whatsapp.svg" alt=""><b>NEXORA</b><span>Renovación</span></div>
-          <div class="wa__chat wa__chat--one" aria-hidden="true">
-            <div class="wa__msg wa__msg--me">Hola, quiero renovar mi Netflix de 30 días.</div>
-            <div class="wa__msg wa__msg--shop">Claro. Son $12.500 por Nequi. Apenas llegue el pago, queda renovado con los mismos datos.</div>
-            <div class="wa__pay">Pago por Nequi recibido: $12.500</div>
-          </div>
-        </div>
-      </div></div>
+  <section class="sec wrap" id="combos" aria-labelledby="combos-h">
+    <h2 class="h2" id="combos-h">Combos que ahorran</h2><p class="sub">Lleva varias plataformas juntas y paga menos.</p>
+    <div class="combos" id="combo-list"></div>
+  </section>
+
+  <section class="sec wrap" id="como" aria-labelledby="gar-h"><div class="two">
+    <div class="panel"><span class="shield" aria-hidden="true">🛡️</span><h2 class="h2" id="gar-h" style="margin:0">Garantía durante todo tu plan</h2>
+      <ul class="checks"><li>Si tu pantalla deja de funcionar, te la reponemos gratis dentro del plazo.</li><li>Te avisamos antes de que venza para que renueves sin perder tu perfil.</li><li>Si no podemos entregarte, te devolvemos el dinero.</li></ul></div>
+    <div class="panel"><p style="margin:0;color:var(--muted)">Así de rápido</p><div class="big gt">15 minutos</div><p style="margin:0;color:#c9d0db">Desde que pagas hasta que tienes tu acceso, de 8 a.m. a 10 p.m.</p>
+      <div class="timeline"><div><b aria-hidden="true">🛒</b><strong>Armas tu pedido</strong><span>Eliges plataformas y planes aquí en la página.</span></div><div><b aria-hidden="true">💬</b><strong>Lo envías por WhatsApp</strong><span>El mensaje sale escrito con tu lista y el total.</span></div><div><b aria-hidden="true">💜</b><strong>Pagas por Nequi</strong><span>Te enviamos el número de Nequi en el chat.</span></div><div><b aria-hidden="true">✅</b><strong>Recibes tu acceso</strong><span>Correo y contraseña en el mismo chat.</span></div></div></div>
+  </div></section>
+
+  <section class="sec wrap" aria-labelledby="cuenta-h2"><div class="two">
+    <div class="panel"><h2 class="h2" id="cuenta-h2" style="margin:0">Tus suscripciones, en tu cuenta</h2><p style="margin:0;color:#c9d0db">Crea tu cuenta gratis: ves qué tienes activo, cuántos días te quedan y renuevas con un toque.</p>
+      <div class="subx-list" id="subs-demo" aria-hidden="true"></div>
+      <button class="btn btn--g" type="button" data-open-acc>Crear mi cuenta</button></div>
+    <div class="panel" id="app"><h2 class="h2" style="margin:0">Instálala como una app</h2><p style="margin:0;color:#c9d0db">Agrega NEXORA a la pantalla de inicio de tu celular y entra con un toque.</p>
+      <div class="install"><img src="assets/marca/nexora-icono.svg" alt=""><div style="line-height:1.3"><b>NEXORA</b><br><small style="color:var(--muted)">Para Android, iPhone y computador</small></div><button class="btn btn--p" type="button" id="install" style="height:40px;padding:0 16px;margin-left:auto">Instalar</button></div>
+      <p class="install-tip" id="install-tip" hidden></p></div>
+  </div></section>
+
+  <section class="sec wrap" aria-labelledby="ref-h"><div class="ref"><div><h3 id="ref-h">Trae a un amigo y ganan los dos</h3><p>Comparte tu código. Cuando tu amigo haga su primer pedido, los dos reciben $1.000 de descuento en su próxima compra.</p></div><button class="code" type="button" id="ref-code" data-open-acc>Crea tu cuenta para tener tu código</button></div></section>
+
+  <section class="sec wrap" id="preguntas" aria-labelledby="faq-h">
+    <h2 class="h2" id="faq-h">Preguntas frecuentes</h2><p class="sub">Si te queda otra duda, escríbenos por WhatsApp.</p>
+    <div class="faq">
+      <details><summary>¿Qué diferencia hay entre pantalla y cuenta completa?</summary><p>Una pantalla es un perfil para ti dentro de una cuenta compartida. La cuenta completa es solo tuya y usas todos sus perfiles.</p></details>
+      <details><summary>¿Qué significa genérica y original?</summary><p>Original es un perfil en una cuenta que se renueva cada mes. Genérica es la opción más económica: los datos de acceso pueden cambiar durante el plazo y te enviamos los nuevos.</p></details>
+      <details><summary>¿Qué pasa si una pantalla deja de funcionar?</summary><p>Escríbenos por WhatsApp dentro del plazo de tu plan y te la reponemos gratis. Si no podemos entregarte, te devolvemos el dinero.</p></details>
+      <details><summary>¿Cuánto tarda la entrega?</summary><p>Unos 15 minutos desde que pagas, de 8 a.m. a 10 p.m. Fuera de ese horario te entregamos apenas abramos.</p></details>
+      <details><summary>¿Cómo pago?</summary><p>Por Nequi. Cuando confirmas el pedido en el chat, te enviamos el número para la transferencia. Pagas solo después de que confirmamos.</p></details>
+      <details><summary>¿Cómo funciona el código de referido?</summary><p>Crea tu cuenta y copia tu código. Tu amigo lo escribe en su pedido; cuando haga su primera compra, los dos reciben $1.000 de descuento en la siguiente.</p></details>
     </div>
   </section>
 </main>
 
-<footer class="footer closing footer--dark" id="contact" aria-labelledby="close-h">
-  <div class="wrap">
-    <div class="closing__cta close--type">
-      <div class="section-head">
-        <h2 id="close-h">Tu pedido, <span class="grad-text">por WhatsApp</span></h2>
-        <p>Pagas por Nequi y recibes el acceso en el mismo chat.</p>
-      </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="https://wa.me/573154686292" data-wa target="_blank" rel="noopener">Pedir por WhatsApp<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-    </div>
-    <div class="closing__links">
-      <div class="grid">
-        <div class="span-4 stack-4">
-          <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>NEXORA</a>
-          <p class="footer__lede">Suscripciones de streaming, música, diseño e IA, con pago por Nequi.</p>
-        </div>
-        <div class="span-3 start-7 footer__col"><h3>Catálogo</h3><ul>
-          <li><a href="#precios" data-go-cat="streaming">Películas y series</a></li>
-          <li><a href="#precios" data-go-cat="tv">TV en vivo y fútbol</a></li>
-          <li><a href="#precios" data-go-cat="musica">Música</a></li>
-          <li><a href="#precios" data-go-cat="aprende">IA e idiomas</a></li></ul></div>
-        <div class="span-3 start-10 footer__col"><h3>Ayuda</h3><ul>
-          <li><a href="#como">Cómo comprar</a></li>
-          <li><a href="#preguntas">Preguntas</a></li>
-          <li><a class="footer__wa" href="https://wa.me/573154686292" target="_blank" rel="noopener">WhatsApp 315 468 6292</a></li></ul></div>
-      </div>
-      <div class="footer__legal">
-        <span>&copy; 2026 NEXORA</span>
-        <span class="credits">Los nombres y logos de cada plataforma son marcas de sus dueños; íconos de Simple Icons (CC0) y SVG Logos (CC0).</span>
-      </div>
-    </div>
-  </div>
-</footer>
+<footer class="foot"><div class="wrap">
+  <div><a class="logo" href="#top" style="margin-bottom:12px"><img src="assets/marca/nexora-icono.svg" alt="" width="40" height="40">NEXORA</a><p style="margin:0;max-width:30em">Suscripciones de streaming, música, diseño e IA en Colombia, con pago por Nequi y entrega por WhatsApp.</p></div>
+  <div><b>Tienda</b><a href="#catalogo">Catálogo</a><a href="#combos">Combos</a><a href="#preguntas">Preguntas</a><a href="#app">Instalar la app</a></div>
+  <div><b>Contacto</b><a href="https://wa.me/573154686292" target="_blank" rel="noopener">WhatsApp 315 468 6292</a><span>Atención de 8 a.m. a 10 p.m.</span></div>
+  <p class="legal">© 2026 NEXORA. Los nombres y logos de cada plataforma son marcas de sus dueños; NEXORA no está afiliada a ellas.</p>
+</div></footer>
+
+<a class="wa-fab" href="https://wa.me/573154686292" data-wa target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><span data-ico="whatsapp"></span><span class="wa-tx">¿Dudas? Escríbenos</span></a>
 
 <dialog class="drawer" id="pedido" aria-labelledby="pedido-h">
-  <div class="drawer__head"><h2 id="pedido-h">Tu pedido</h2><button class="drawer__x" type="button" data-close aria-label="Cerrar el pedido">×</button></div>
-  <ul class="cart__lines" data-lines></ul>
-  <div class="drawer__foot">
-    <p class="cart__sum"><span>Total</span><b data-total>$0</b></p>
-    <a class="btn btn--primary" href="https://wa.me/573154686292" data-wa data-send target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
-    <p class="t-small muted" data-cart-note>Pagas por Nequi cuando confirmamos el pedido en el chat.</p>
+  <div class="dh"><h2 id="pedido-h">Tu pedido</h2><button class="dx" type="button" data-close aria-label="Cerrar">×</button></div>
+  <ul class="lines" data-lines></ul>
+  <div class="df">
+    <div class="field"><label for="ref-in">Código de un amigo (opcional)</label><input id="ref-in" type="text" autocomplete="off" placeholder="NEXORA-…" maxlength="24"></div>
+    <p class="sum"><span>Total</span><b data-total>$0</b></p>
+    <a class="btn btn--p" href="https://wa.me/573154686292" data-wa data-send target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
+    <p class="hint">Pagas por Nequi cuando confirmamos el pedido en el chat.</p>
     <button class="linkish" type="button" data-clear>Vaciar el pedido</button>
   </div>
 </dialog>
 
 <dialog class="drawer" id="cuenta" aria-labelledby="cuenta-h">
-  <div class="drawer__head"><h2 id="cuenta-h">Tu cuenta</h2><button class="drawer__x" type="button" data-close aria-label="Cerrar">×</button></div>
-  <div class="drawer__body">
-    <p class="acc-off" data-acc-off hidden>Las cuentas se activan en cuanto NEXORA conecte su base de datos. Mientras tanto puedes pedir sin cuenta: arma tu pedido y envíalo por WhatsApp.</p>
+  <div class="dh"><h2 id="cuenta-h">Tu cuenta</h2><button class="dx" type="button" data-close aria-label="Cerrar">×</button></div>
+  <div class="db">
+    <p class="acc-off" data-acc-off hidden>Las cuentas se activan muy pronto. Mientras tanto puedes pedir sin cuenta: arma tu pedido y envíalo por WhatsApp.</p>
     <div data-acc-guest>
       <div class="acc-tabs" role="tablist" aria-label="Cuenta">
         <button type="button" role="tab" id="tab-in" aria-controls="f-in" aria-selected="true">Iniciar sesión</button>
@@ -252,7 +135,7 @@
         <div class="field"><label for="in-mail">Correo</label><input id="in-mail" name="email" type="email" autocomplete="email" required></div>
         <div class="field"><label for="in-pass">Contraseña</label><input id="in-pass" name="password" type="password" autocomplete="current-password" required minlength="6"></div>
         <p class="acc-msg" data-msg role="status"></p>
-        <button class="btn btn--primary" type="submit">Entrar</button>
+        <button class="btn btn--p" type="submit">Entrar</button>
         <button class="linkish" type="button" data-reset>Olvidé mi contraseña</button>
       </form>
       <form class="acc-form" id="f-up" role="tabpanel" aria-labelledby="tab-up" data-form="up" novalidate hidden>
@@ -261,22 +144,20 @@
         <div class="field"><label for="up-pass">Contraseña</label><input id="up-pass" name="password" type="password" autocomplete="new-password" required minlength="6"><p class="hint">Mínimo 6 caracteres.</p></div>
         <div class="field"><label for="up-wa">WhatsApp (opcional)</label><input id="up-wa" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="300 123 4567"></div>
         <p class="acc-msg" data-msg role="status"></p>
-        <button class="btn btn--primary" type="submit">Crear cuenta</button>
+        <button class="btn btn--p" type="submit">Crear cuenta</button>
       </form>
     </div>
     <div class="acc-me" data-acc-me hidden>
-      <div class="acc-me__hi"><span class="avatar" data-avatar-big></span><div><b data-me-name></b><span data-me-mail></span></div></div>
-      <h3>Mis pedidos</h3>
-      <ul class="orders" data-orders><li>Aún no tienes pedidos. Los que envíes por WhatsApp con tu sesión abierta aparecen aquí.</li></ul>
-      <button class="btn btn--secondary" type="button" data-logout>Cerrar sesión</button>
+      <div class="me"><span class="avatar" data-avatar-big></span><div><b data-me-name></b><span data-me-mail></span></div></div>
+      <div class="mycode"><span>Tu código: <b data-my-code></b></span><button type="button" data-copy>Copiar</button></div>
+      <h3>Mis suscripciones</h3>
+      <div class="subx-list" data-subs><p class="hint">Aún no tienes suscripciones. Las que pidas con tu sesión abierta aparecen aquí.</p></div>
+      <button class="btn btn--g" type="button" data-logout>Cerrar sesión</button>
     </div>
   </div>
 </dialog>
 
-<script type="module" src="assets/system.js"></script>
-<script type="module" src="assets/motion/motion.js"></script>
-<script type="module" src="assets/layout/layout.js"></script>
-<script type="module" src="nexora.js"></script>
-<script type="module" src="auth.js"></script>
+<script type="module" src="js/app.js"></script>
+<script type="module" src="js/auth.js"></script>
 </body>
 </html>
