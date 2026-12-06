@@ -1,5 +1,5 @@
 // NEXORA · service worker mínimo: permite instalar la app y abrirla sin conexión con lo último que se vio
-const CACHE = 'nexora-v2';
+const CACHE = 'nexora-v3';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -1,7 +1,8 @@
 // NEXORA · catálogo, combos, pedido por WhatsApp, 3D e instalación como app
-import { SERVICES, TILES, COMBOS, TOP } from './data.js';
-
-const WA_NUMBER = '573154686292';
+import { TILES, TOP } from './data.js';
+import { catalog } from './catalog.js';
+import { attribution, placeOrder, message as orderMessage, waLink, forgetToken } from './order.js';
+const { SERVICES, COMBOS } = await catalog;   // precios de la base de datos (o la copia local si no responde)
 const fmt = n => '$' + Math.round(n).toLocaleString('es-CO');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FINE = matchMedia('(pointer: fine)').matches;
@@ -105,7 +106,7 @@ $('#combo-list').innerHTML = COMBOS.map(c => {
 $('#combo-list').addEventListener('click', e => {
   const b = e.target.closest('[data-combo]'); if (!b) return;
   const c = COMBOS.find(x => x.id === b.dataset.combo);
-  addRow({ key: 'combo:' + c.id, id: c.items[0][0], name: 'Combo ' + c.name,
+  addRow({ key: 'combo:' + c.id, it: { c: c.id }, id: c.items[0][0], name: 'Combo ' + c.name,
     plan: c.items.map(([id, k]) => `${byId(id).name} ${byId(id).plans[k][0].toLowerCase()}`).join(' + '), price: c.price, days: 30,
     parts: c.items.map(([id, k]) => ({ id, name: byId(id).name, plan: byId(id).plans[k][0], days: days(byId(id).plans[k][1]) })) });
   fly(b.closest('.combo').querySelector('.ico'));
@@ -116,19 +117,20 @@ $('#combo-list').addEventListener('click', e => {
 const KEY = 'nexora-pedido';
 let cart = [];
 try { cart = (JSON.parse(localStorage.getItem(KEY)) || []).filter(r => r.id); } catch { cart = []; }
+// pedidos guardados antes de este cambio: se deduce qué plan es a partir de la clave
+cart.forEach(r => { if (!r.it) { const [a, b] = r.key.split(':'); r.it = a === 'combo' ? { c: b } : { p: a, i: +b }; } });
+// precio de hoy para lo que ya estaba en el carrito
+cart = cart.filter(r => { if (r.it.c) { const c = COMBOS.find(x => x.id === r.it.c); if (c) r.price = c.price; return !!c; }
+  const p = byId(r.it.p)?.plans.find(x => x[3] === r.it.i); if (p) r.price = p[2]; return !!p; });
 const drawer = $('#pedido'), lines = drawer.querySelector('[data-lines]'), sendBtn = drawer.querySelector('[data-send]'), refIn = $('#ref-in');
 export function days(t) { const n = parseInt(t) || 1; return /año/.test(t) ? 365 * n : /mes/.test(t) ? 30 * n : n; }
-function addPlan(id, k) { const s = byId(id), [a, b, p] = s.plans[k]; addRow({ key: id + ':' + k, id, name: s.name, plan: `${a} · ${b}`, price: p, days: days(b) }); }
+function addPlan(id, k) { const s = byId(id), [a, b, p, ix] = s.plans[k]; addRow({ key: id + ':' + ix, it: { p: id, i: ix }, id, name: s.name, plan: `${a} · ${b}`, price: p, days: days(b) }); }
 function addRow(row) { const r = cart.find(x => x.key === row.key); if (r) r.qty++; else cart.push({ ...row, qty: 1 }); save(); }
 function save() { localStorage.setItem(KEY, JSON.stringify(cart)); paint(); }
 const total = () => cart.reduce((a, r) => a + r.price * r.qty, 0);
-function message() {
-  if (!cart.length) return 'Hola NEXORA, quiero hacer un pedido.';
-  const rows = cart.map(r => `• ${r.qty} × ${r.name} (${r.plan}): ${fmt(r.price * r.qty)}`).join('\n');
-  const who = window.nexoraUser?.name ? `\nA nombre de: ${window.nexoraUser.name}` : '';
-  const ref = refIn.value.trim() ? `\nCódigo de referido: ${refIn.value.trim().toUpperCase()}` : '';
-  return `Hola NEXORA, quiero hacer este pedido:\n${rows}\nTotal: ${fmt(total())}${who}${ref}\nPago por Nequi.`;
-}
+const who = () => window.nexoraUser?.name || '';
+const refCode = () => refIn.value.trim().toUpperCase();
+const message = extra => orderMessage(cart, { name: who(), ref: refCode(), ...extra });
 function paint() {
   const n = cart.reduce((a, r) => a + r.qty, 0);
   document.querySelectorAll('[data-count]').forEach(c => { c.textContent = n; c.classList.toggle('is-zero', !n); });
@@ -137,8 +139,9 @@ function paint() {
     : '<li class="line line--empty">Tu pedido está vacío. Elige una plataforma o un combo y pulsa Agregar.</li>';
   drawer.querySelector('[data-total]').textContent = fmt(total());
   sendBtn.toggleAttribute('aria-disabled', !cart.length);
-  const href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message())}`;
-  document.querySelectorAll('[data-wa]').forEach(a => { a.href = href; });
+  sendBtn.href = waLink(message());
+  document.querySelectorAll('[data-wa]:not([data-send])').forEach(a => { a.href = waLink('Hola NEXORA, quiero hacer un pedido.'); });
+  showLast();
 }
 lines.addEventListener('click', e => {
   const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]');
@@ -148,10 +151,48 @@ lines.addEventListener('click', e => {
 });
 refIn.addEventListener('input', paint);
 drawer.querySelector('[data-clear]').addEventListener('click', () => { cart = []; save(); });
-sendBtn.addEventListener('click', e => {
-  if (!cart.length) return e.preventDefault();
-  document.dispatchEvent(new CustomEvent('nexora:order', { detail: { items: cart.map(r => ({ ...r })), total: total() } }));
+// Enviar: primero se registra el pedido en la base de datos (el servidor pone los precios y el número de pedido), luego WhatsApp
+const note = drawer.querySelector('[data-order-msg]');
+let sending = false;
+sendBtn.addEventListener('click', async e => {
+  e.preventDefault();
+  if (!cart.length || sending) return;
+  sending = true; sendBtn.setAttribute('aria-busy', 'true'); sendBtn.textContent = 'Registrando tu pedido…';
+  note.hidden = true;
+  try {
+    const r = await placeOrder(cart, { name: who(), ref: refCode() });
+    if (r.total !== total()) {
+      // un precio cambió mientras armabas el pedido: se actualiza y se pide confirmar (al reenviar es el mismo pedido)
+      (r.items || []).forEach((x, i) => { if (cart[i]) cart[i].price = x.unit_price; });
+      save();
+      note.hidden = false; note.className = 'order-note is-error';
+      note.textContent = `Un precio cambió hace poco. El total correcto es ${fmt(r.total)}. Revisa tu pedido y pulsa Enviar otra vez.`;
+      return;
+    }
+    const text = message({ code: r.code, total: r.total, vendor: r.seller ? (await attribution) : null });
+    sessionStorage.setItem('nexora-ultimo', JSON.stringify({ code: r.code, text }));
+    cart = []; forgetToken(); refIn.value = ''; save();
+    document.dispatchEvent(new CustomEvent('nexora:orders-changed'));
+    location.href = waLink(text);
+  } catch (err) {
+    console.error(err);
+    note.hidden = false; note.className = 'order-note is-error';
+    note.innerHTML = `No pudimos registrar el pedido (${String(err.message || err).slice(0, 90)}). Intenta de nuevo, o <a href="${waLink(message())}" target="_blank" rel="noopener">envíalo sin registrar</a> y lo anotamos a mano.`;
+  } finally { sending = false; sendBtn.removeAttribute('aria-busy'); sendBtn.textContent = 'Enviar pedido por WhatsApp'; }
 });
+// después de enviar: el número de pedido queda a la vista por si WhatsApp no se abrió
+function showLast() {
+  let last; try { last = JSON.parse(sessionStorage.getItem('nexora-ultimo')); } catch {}
+  if (!last || cart.length) { if (!note.classList.contains('is-error')) note.hidden = true; return; }
+  note.hidden = false; note.className = 'order-note is-ok';
+  note.innerHTML = `Pedido <b>${last.code}</b> registrado ✓ Termina de enviarlo en WhatsApp. <a href="${waLink(last.text)}" target="_blank" rel="noopener">Abrir WhatsApp otra vez</a>`;
+}
+// los otros botones "Pedir por WhatsApp": con productos en el carrito abren el pedido (para que quede registrado)
+document.querySelectorAll('[data-wa]:not([data-send]):not(.wa-fab)').forEach(a => a.addEventListener('click', e => {
+  if (cart.length) { e.preventDefault(); drawer.showModal(); }
+}));
+// vendedor del link: se muestra en el pedido, sin poder editarlo
+attribution.then(v => { const el = drawer.querySelector('[data-vendor]'); if (v && el) { el.hidden = false; el.querySelector('b').textContent = v; } });
 document.querySelectorAll('[data-open-cart]').forEach(b => b.addEventListener('click', () => drawer.showModal()));
 document.querySelectorAll('dialog.drawer').forEach(d => {
   d.querySelector('[data-close]').addEventListener('click', () => d.close());

@@ -243,3 +243,9 @@ html{overflow-x:clip}
 @media (max-width:700px){.wa-fab{background:none;box-shadow:none;padding:0;height:auto}.wa-fab::before{display:none}.wa-fab .ico.bare{--s:60px;filter:drop-shadow(0 8px 18px rgb(37 211 102/.55))}}
 /* "Más pedido" siempre por encima del logo */
 .card .tag{z-index:5;transform:translateZ(90px)}
+/* aviso del pedido registrado / error al registrar */
+.order-note{margin:0;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}.order-note[hidden]{display:none}
+.order-note.is-ok{background:rgb(43 212 122/.1);border:1px solid rgb(43 212 122/.4);color:#bff3d6}
+.order-note.is-error{background:rgb(255 90 120/.1);border:1px solid rgb(255 90 120/.4);color:#ffc2cd}
+.order-note a{color:inherit;font-weight:700;text-decoration:underline}
+.drawer .btn[aria-busy]{opacity:.7;pointer-events:none}

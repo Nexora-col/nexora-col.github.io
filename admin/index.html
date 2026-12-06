@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script>
+// Abrir en Chrome: en Android, si la página se abre dentro de WhatsApp, Instagram, Facebook, TikTok
+// u otro navegador, se pasa a Chrome. Si Chrome no está instalado, se queda aquí (parámetro nx=1 evita repetir).
+(function () {
+  var ua = navigator.userAgent, u = new URL(location.href);
+  if (!/Android/i.test(ua) || u.searchParams.has('nx') || matchMedia('(display-mode: standalone)').matches) return;
+  var chrome = /Chrome\/\d/.test(ua) && !/; wv\)|SamsungBrowser|EdgA|OPR|OPT\/|YaBrowser|UCBrowser|MiuiBrowser|HeyTap|VivoBrowser|Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Snapchat|GSA\//.test(ua);
+  if (chrome) return;
+  u.searchParams.set('nx', '1');
+  location.replace('intent://' + location.host + location.pathname + location.search +
+    '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u.href) + ';end');
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEXORA · Administración</title>
+<meta name="description" content="Panel de administración de NEXORA.">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="NEXORA · Administración">
+<meta property="og:description" content="Panel de administración de NEXORA.">
+<meta property="og:image" content="https://nexora-col.github.io/compartir.png">
+<link rel="icon" href="../assets/marca/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/marca/icono-180.png">
+<meta name="theme-color" content="#05060a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/nexora.css">
+<link rel="stylesheet" href="../css/panel.css">
+</head>
+<body class="pn">
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<header class="pn-top"><div class="in"><a class="logo" href="../"><img src="../assets/marca/nexora-icono.svg" alt="">NEXORA</a><div data-who style="margin-left:auto;display:flex;gap:10px;align-items:center"></div></div></header>
+<main class="pn-main" id="app" aria-live="polite"><p class="pn-sub">Cargando…</p></main>
+<script type="module" src="../js/admin.js"></script>
+</body>
+</html>

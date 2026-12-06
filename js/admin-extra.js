@@ -1,0 +1,242 @@
+// NEXORA · panel del administrador: resumen, comisiones y reglas (etapa 5), retiros (etapa 6) y catálogo (etapa 7)
+import { esc, fmt, fecha, pill, METHOD, why } from './panel.js';
+
+const $v = () => document.getElementById('view');
+const fail = (el, e) => { const m = el.querySelector('[data-msg]') || el; m.className = 'acc-msg is-error'; m.textContent = why(e); };
+const ok = (el, t) => { const m = el.querySelector('[data-msg]'); if (m) { m.className = 'acc-msg is-ok'; m.textContent = t; } };
+const lock = (el, on) => el.querySelectorAll('button,input,select').forEach(x => { x.disabled = on; });
+const sellerName = s => s ? `${s.code} · ${s.full_name}` : '—';
+
+// saldo de cada vendedor, igual que en el servidor: disponibles/pagadas − retiros solicitados/aprobados/pagados
+function balances(coms, pays) {
+  const b = {};
+  for (const c of coms) if (c.status === 'disponible' || c.status === 'pagada') b[c.seller_id] = (b[c.seller_id] || 0) + c.amount;
+  for (const p of pays) if (['solicitado', 'aprobado', 'pagado'].includes(p.status)) b[p.seller_id] = (b[p.seller_id] || 0) - p.amount;
+  return b;
+}
+
+// ================================================================ resumen
+export async function summary(db) {
+  const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
+  const since = new Date(); since.setDate(1); since.setHours(0, 0, 0, 0);
+  const [o, c, p] = await Promise.all([
+    db.from('orders').select('status,total,created_at,confirmed_at,order_costs(cost)'),
+    db.from('commissions').select('seller_id,amount,status'),
+    db.from('payout_requests').select('seller_id,amount,status'),
+  ]);
+  const e = o.error || c.error || p.error; if (e) { v.innerHTML = `<p class="empty2">${esc(why(e))}</p>`; return; }
+  const month = o.data.filter(x => x.status === 'confirmado' && new Date(x.confirmed_at) >= since);
+  const sales = month.reduce((a, x) => a + x.total, 0), cost = month.reduce((a, x) => a + (x.order_costs?.cost || 0), 0);
+  const comMonth = c.data.filter(x => x.status !== 'cancelada').reduce((a, x) => a + x.amount, 0);
+  const owed = Object.values(balances(c.data, p.data)).reduce((a, x) => a + Math.max(0, x), 0);
+  const asked = p.data.filter(x => ['solicitado', 'aprobado'].includes(x.status));
+  v.innerHTML = `<section class="card2"><h2>Este mes</h2><div class="stats">
+      <div class="stat"><small>Ventas confirmadas</small><b>${fmt(sales)}</b><small>${month.length} pedidos</small></div>
+      <div class="stat"><small>Costo de proveedores</small><b>${fmt(cost)}</b></div>
+      <div class="stat"><small>Pedidos sin confirmar</small><b>${o.data.filter(x => x.status === 'pendiente').length}</b></div>
+      <div class="stat"><small>Retiros por pagar</small><b>${fmt(asked.reduce((a, x) => a + x.amount, 0))}</b><small>${asked.length} solicitudes</small></div>
+    </div><p class="hint">Ganancia del mes antes de comisiones: <b>${fmt(sales - cost)}</b>. Comisiones netas de todos los tiempos (ventas menos reembolsos): ${fmt(comMonth)}. Saldo que les debes hoy a los vendedores: ${fmt(owed)}.</p></section>`;
+}
+
+// ================================================================ comisiones y reglas
+let cfilter = 'aprobada';
+export async function commissions(db) {
+  const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
+  const [rules, sellers, prods, coms, sets] = await Promise.all([
+    db.from('commission_rules').select('*').order('id'),
+    db.from('sellers').select('id,code,full_name,status').order('full_name'),
+    db.from('products').select('id,name').order('sort'),
+    db.from('commissions').select('id,kind,amount,status,note,created_at,approved_at,available_at,paid_at,detail,orders(code,total),sellers(code,full_name)').order('id', { ascending: false }).limit(300),
+    db.from('settings').select('key,value'),
+  ]);
+  const e = rules.error || sellers.error || prods.error || coms.error || sets.error; if (e) { v.innerHTML = `<p class="empty2">${esc(why(e))}</p>`; return; }
+  const S = new Map(sellers.data.map(s => [s.id, s])), P = new Map(prods.data.map(p => [p.id, p]));
+  const set = Object.fromEntries(sets.data.map(x => [x.key, x.value]));
+  const rows = coms.data.filter(c => cfilter === 'todas' || c.status === cfilter);
+  const n = st => coms.data.filter(c => st === 'todas' || c.status === st).length;
+  const ruleTxt = r => r.kind === 'porcentaje' ? `${+r.value} %` : fmt(+r.value) + ' por unidad';
+  v.innerHTML = `
+  <section class="card2" id="rules"><h2>Reglas de comisión</h2>
+    <p class="hint">Si hay varias, gana la más específica: vendedor + producto → vendedor → producto → general. Los cambios solo afectan pedidos nuevos.</p>
+    <div class="list">${rules.data.map(r => `<div class="item" data-rule="${r.id}"><div class="hd"><b>${r.seller_id ? esc(sellerName(S.get(r.seller_id))) : 'Todos los vendedores'} · ${r.product_id ? esc(P.get(r.product_id)?.name || r.product_id) : 'todos los productos'}</b>
+        <span class="status ${r.active ? 'st-activo' : 'st-suspendido'}">${r.active ? 'Activa' : 'Apagada'}</span></div>
+        <div class="row2"><b style="font-size:20px">${ruleTxt(r)}</b></div>
+        <div class="act"><button class="btn btn--g" type="button" data-rt="${r.active ? 0 : 1}">${r.active ? 'Apagar' : 'Encender'}</button><button class="btn btn--no" type="button" data-rd>Borrar</button></div>
+        <p class="acc-msg" data-msg role="status"></p></div>`).join('') || '<p class="empty2">No hay reglas: ninguna venta genera comisión.</p>'}</div>
+    <form class="item" id="newrule" novalidate><b>Agregar o cambiar una regla</b>
+      <div class="grid2">
+        <div class="field"><label for="r-s">Vendedor</label><select id="r-s" name="s"><option value="">Todos los vendedores</option>${sellers.data.map(s => `<option value="${s.id}">${esc(sellerName(s))}</option>`).join('')}</select></div>
+        <div class="field"><label for="r-p">Producto</label><select id="r-p" name="p"><option value="">Todos los productos</option>${prods.data.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+        <div class="field"><label for="r-k">Tipo</label><select id="r-k" name="k"><option value="porcentaje">Porcentaje del valor</option><option value="fija">Monto fijo por unidad</option></select></div>
+        <div class="field"><label for="r-v">Valor</label><input id="r-v" name="val" inputmode="decimal" placeholder="8"></div>
+      </div>
+      <p class="hint">Si ya existe una regla para ese mismo vendedor y producto, se reemplaza.</p>
+      <p class="acc-msg" data-msg role="status"></p><button class="btn btn--p" type="submit">Guardar regla</button></form>
+  </section>
+  <form class="card2" id="sets" novalidate><h2>Ajustes</h2><div class="grid2">
+      <div class="field"><label for="s-d">Días de espera antes de poder cobrar</label><input id="s-d" name="d" inputmode="numeric" value="${esc(set.dias_retencion ?? 3)}"></div>
+      <div class="field"><label for="s-m">Retiro mínimo ($)</label><input id="s-m" name="m" inputmode="numeric" value="${esc(set.retiro_minimo ?? 0)}"></div></div>
+    <p class="acc-msg" data-msg role="status"></p><button class="btn btn--g" type="submit">Guardar ajustes</button></form>
+  <section class="card2"><div class="row2" style="justify-content:space-between"><h2>Comisiones</h2><button class="btn btn--g" type="button" id="rel">Liberar las que cumplieron la espera</button></div>
+    <p class="acc-msg" id="relmsg" role="status"></p>
+    <div class="chips">${['pendiente', 'aprobada', 'disponible', 'pagada', 'cancelada', 'todas'].map(st => `<button type="button" data-cf="${st}" aria-pressed="${st === cfilter}">${st === 'todas' ? 'Todas' : pill(st).replace(/<[^>]+>/g, '')}<span>${n(st)}</span></button>`).join('')}</div>
+    <div class="list">${rows.map(c => `<article class="item" data-com="${c.id}">
+        <div class="hd"><b>${fmt(c.amount)} · ${esc(c.orders?.code || '')}</b>${pill(c.status)}</div>
+        <dl><dt>Vendedor</dt><dd>${esc(sellerName(c.sellers))}</dd><dt>Tipo</dt><dd>${c.kind === 'ajuste' ? 'Ajuste por cancelación' : 'Venta de ' + fmt(c.orders?.total)}</dd>
+          <dt>Fechas</dt><dd>creada ${fecha(c.created_at)}${c.approved_at ? ' · aprobada ' + fecha(c.approved_at) : ''}${c.available_at ? ' · disponible ' + fecha(c.available_at) : ''}${c.paid_at ? ' · pagada ' + fecha(c.paid_at) : ''}</dd>
+          ${c.note ? `<dt>Nota</dt><dd>${esc(c.note)}</dd>` : ''}
+          ${c.kind === 'venta' ? `<dt>Cálculo</dt><dd>${(c.detail || []).map(d => `${esc(d.item)}: ${d.rule ? (d.kind === 'porcentaje' ? +d.value + ' %' : fmt(+d.value) + ' c/u') : 'sin regla'} → ${fmt(d.amount)}`).join('<br>')}</dd>` : ''}</dl>
+        ${c.kind === 'venta' && ['pendiente', 'aprobada'].includes(c.status) ? `<div class="grid2"><div class="field"><label class="hint" for="ca-${c.id}">Nuevo monto</label><input id="ca-${c.id}" inputmode="numeric" value="${c.amount}"></div>
+          <div class="field"><label class="hint" for="cn-${c.id}">Motivo del ajuste</label><input id="cn-${c.id}" maxlength="200"></div></div>` : ''}
+        <div class="act">${c.status === 'aprobada' ? '<button class="btn btn--ok" type="button" data-cr>Liberar ya</button>' : ''}
+          ${c.kind === 'venta' && ['pendiente', 'aprobada'].includes(c.status) ? '<button class="btn btn--g" type="button" data-ca>Guardar monto</button>' : ''}</div>
+        <p class="acc-msg" data-msg role="status"></p></article>`).join('') || '<p class="empty2">No hay comisiones aquí.</p>'}</div></section>`;
+
+  v.querySelectorAll('[data-cf]').forEach(b => b.addEventListener('click', () => { cfilter = b.dataset.cf; commissions(db); }));
+  v.querySelectorAll('[data-rule]').forEach(el => {
+    const r = rules.data.find(x => x.id === +el.dataset.rule);
+    el.querySelector('[data-rt]').addEventListener('click', async () => { lock(el, true);
+      const { error } = await db.rpc('set_commission_rule', { p_seller: r.seller_id, p_product: r.product_id || '', p_kind: r.kind, p_value: +r.value, p_active: !r.active });
+      error ? (lock(el, false), fail(el, error)) : commissions(db); });
+    el.querySelector('[data-rd]').addEventListener('click', async () => { if (!confirm('¿Borrar esta regla?')) return; lock(el, true);
+      const { error } = await db.rpc('delete_commission_rule', { p_id: r.id }); error ? (lock(el, false), fail(el, error)) : commissions(db); });
+  });
+  const nf = v.querySelector('#newrule');
+  nf.addEventListener('submit', async e => { e.preventDefault();
+    const val = +String(nf.val.value).replace(',', '.');
+    if (!(val >= 0) || (nf.k.value === 'porcentaje' && val > 100)) return fail(nf, new Error(nf.k.value === 'porcentaje' ? 'El porcentaje va de 0 a 100.' : 'Escribe un monto válido.'));
+    lock(nf, true);
+    const { error } = await db.rpc('set_commission_rule', { p_seller: nf.s.value || null, p_product: nf.p.value, p_kind: nf.k.value, p_value: val, p_active: true });
+    error ? (lock(nf, false), fail(nf, error)) : commissions(db); });
+  const sf = v.querySelector('#sets');
+  sf.addEventListener('submit', async e => { e.preventDefault();
+    const d = parseInt(sf.d.value, 10), m = parseInt(sf.m.value, 10);
+    if (!(d >= 0 && d <= 90) || !(m >= 0)) return fail(sf, new Error('Revisa los números (días de 0 a 90).'));
+    const r = await Promise.all([db.from('settings').update({ value: d }).eq('key', 'dias_retencion'), db.from('settings').update({ value: m }).eq('key', 'retiro_minimo')]);
+    const er = r.find(x => x.error)?.error; er ? fail(sf, er) : ok(sf, 'Guardado ✓'); });
+  v.querySelector('#rel').addEventListener('click', async () => {
+    const { data, error } = await db.rpc('release_commissions', {});
+    const m = v.querySelector('#relmsg'); m.className = 'acc-msg ' + (error ? 'is-error' : 'is-ok');
+    m.textContent = error ? why(error) : `${data} comisión(es) pasaron a disponibles.`; if (!error && data) setTimeout(() => commissions(db), 900); });
+  v.querySelectorAll('[data-com]').forEach(el => {
+    const id = +el.dataset.com;
+    el.querySelector('[data-cr]')?.addEventListener('click', async () => { lock(el, true);
+      const { error } = await db.rpc('release_commissions', { p_id: id }); error ? (lock(el, false), fail(el, error)) : commissions(db); });
+    el.querySelector('[data-ca]')?.addEventListener('click', async () => {
+      const amt = parseInt(el.querySelector(`#ca-${id}`).value, 10), note = el.querySelector(`#cn-${id}`).value.trim();
+      if (!(amt >= 0)) return fail(el, new Error('Escribe un monto válido.'));
+      if (!note) return fail(el, new Error('Escribe el motivo del ajuste.'));
+      lock(el, true); const { error } = await db.rpc('adjust_commission', { p_id: id, p_amount: amt, p_note: note });
+      error ? (lock(el, false), fail(el, error)) : commissions(db); });
+  });
+}
+
+// ================================================================ retiros
+let pfilter = 'abiertos';
+export async function payouts(db) {
+  const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
+  const [p, c, s] = await Promise.all([
+    db.from('payout_requests').select('*').order('id', { ascending: false }),
+    db.from('commissions').select('seller_id,amount,status'),
+    db.from('sellers').select('id,code,full_name,phone'),
+  ]);
+  const e = p.error || c.error || s.error; if (e) { v.innerHTML = `<p class="empty2">${esc(why(e))}</p>`; return; }
+  const S = new Map(s.data.map(x => [x.id, x])), bal = balances(c.data, p.data);
+  const open = x => ['solicitado', 'aprobado'].includes(x.status);
+  const list = p.data.filter(x => pfilter === 'todos' || (pfilter === 'abiertos' ? open(x) : x.status === pfilter));
+  const n = f => p.data.filter(x => f === 'todos' || (f === 'abiertos' ? open(x) : x.status === f)).length;
+  v.innerHTML = `<section class="card2"><h2>Retiros</h2>
+    <p class="hint">Los pagos los haces tú por fuera (Nequi, Daviplata o banco). Aquí solo registras que ya pagaste, con la referencia del comprobante.</p>
+    <div class="chips">${[['abiertos', 'Por resolver'], ['pagado', 'Pagados'], ['rechazado', 'Rechazados'], ['todos', 'Todos']].map(([k, l]) => `<button type="button" data-pf="${k}" aria-pressed="${k === pfilter}">${l}<span>${n(k)}</span></button>`).join('')}</div>
+    <div class="list">${list.map(r => { const sl = S.get(r.seller_id); return `<article class="item" data-pay="${r.id}">
+      <div class="hd"><b>${fmt(r.amount)} · ${esc(sellerName(sl))}</b>${pill(r.status)}</div>
+      <dl><dt>Pagar a</dt><dd><b>${esc(METHOD[r.method])} · ${esc(r.account)}</b></dd><dt>Solicitado</dt><dd>${fecha(r.created_at)}</dd>
+        <dt>Saldo del vendedor</dt><dd>${fmt((bal[r.seller_id] || 0))}${open(r) ? ' <span class="pn-sub">(ya descontado este retiro)</span>' : ''}</dd>
+        ${r.reference ? `<dt>Referencia</dt><dd>${esc(r.reference)}</dd>` : ''}${r.paid_at ? `<dt>Pagado</dt><dd>${fecha(r.paid_at)}</dd>` : ''}
+        ${r.admin_note ? `<dt>Nota</dt><dd>${esc(r.admin_note)}</dd>` : ''}</dl>
+      ${open(r) ? `<div class="grid2"><div class="field"><label class="hint" for="pr-${r.id}">Referencia del comprobante (para marcar pagado)</label><input id="pr-${r.id}" maxlength="80"></div>
+        <div class="field"><label class="hint" for="pn-${r.id}">Nota (opcional)</label><input id="pn-${r.id}" maxlength="200"></div></div>
+        <div class="act">${r.status === 'solicitado' ? '<button class="btn btn--g" type="button" data-pa="aprobar">Aprobar</button>' : ''}
+          <button class="btn btn--ok" type="button" data-pa="pagar">Marcar pagado</button><button class="btn btn--no" type="button" data-pa="rechazar">Rechazar</button></div>` : ''}
+      <p class="acc-msg" data-msg role="status"></p></article>`; }).join('') || '<p class="empty2">No hay solicitudes aquí.</p>'}</div></section>`;
+  v.querySelectorAll('[data-pf]').forEach(b => b.addEventListener('click', () => { pfilter = b.dataset.pf; payouts(db); }));
+  v.querySelectorAll('[data-pay]').forEach(el => el.querySelectorAll('[data-pa]').forEach(b => b.addEventListener('click', async () => {
+    const id = +el.dataset.pay, a = b.dataset.pa, ref = el.querySelector(`#pr-${id}`).value.trim(), note = el.querySelector(`#pn-${id}`).value.trim();
+    if (a === 'pagar' && ref.length < 3) return fail(el, new Error('Escribe la referencia del comprobante.'));
+    if (a !== 'aprobar' && !confirm(a === 'pagar' ? '¿Confirmas que ya hiciste este pago?' : '¿Rechazar esta solicitud? El dinero vuelve al saldo del vendedor.')) return;
+    lock(el, true);
+    const { error } = await db.rpc('resolve_payout', { p_id: id, p_action: a, p_reference: ref, p_note: note });
+    error ? (lock(el, false), fail(el, error)) : payouts(db);
+  })));
+}
+
+// ================================================================ catálogo
+let openProd = null;
+export async function catalogAdmin(db) {
+  const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
+  const [pr, pl, co] = await Promise.all([
+    db.from('products').select('*').order('sort'),
+    db.from('plans').select('id,product_id,idx,name,duration,days,price,active,plan_costs(cost)').order('idx'),
+    db.from('combos').select('*,combo_items(product_id,plan_idx)').order('sort'),
+  ]);
+  const e = pr.error || pl.error || co.error; if (e) { v.innerHTML = `<p class="empty2">${esc(why(e))}</p>`; return; }
+  const plansOf = id => pl.data.filter(x => x.product_id === id);
+  const planName = (id, ix) => { const x = pl.data.find(y => y.product_id === id && y.idx === ix); return `${pr.data.find(p => p.id === id)?.name} ${x ? x.name.toLowerCase() : '?'}`; };
+  const margin = x => { const c = x.plan_costs?.cost; return c == null ? '' : `ganas ${fmt(x.price - c)} (${Math.round((x.price - c) / x.price * 100)} %)`; };
+  v.innerHTML = `<section class="card2"><h2>Precios y planes</h2>
+    <p class="hint">Lo que guardes aquí se ve en la tienda al instante. El costo solo lo ves tú. Apagar un plan lo oculta sin borrar el historial de pedidos.</p>
+    <div class="list">${pr.data.map(p => `<details class="item" data-prod="${p.id}"${openProd === p.id ? ' open' : ''}><summary class="hd" style="cursor:pointer"><b>${esc(p.name)}</b>
+      <span class="status ${p.active ? 'st-activo' : 'st-suspendido'}">${p.active ? 'Visible' : 'Oculto'} · ${plansOf(p.id).filter(x => x.active).length} planes</span></summary>
+      ${plansOf(p.id).map(x => `<form class="item" data-plan="${x.id}" novalidate style="background:rgb(255 255 255/.03)">
+        <div class="grid2"><div class="field"><label class="hint">Plan</label><input name="name" maxlength="60" value="${esc(x.name)}"></div>
+          <div class="field"><label class="hint">Duración (texto)</label><input name="duration" maxlength="40" value="${esc(x.duration)}"></div>
+          <div class="field"><label class="hint">Días</label><input name="days" inputmode="numeric" value="${x.days}"></div>
+          <div class="field"><label class="hint">Precio de venta ($)</label><input name="price" inputmode="numeric" value="${x.price}"></div>
+          <div class="field"><label class="hint">Costo del proveedor ($, solo tú lo ves)</label><input name="cost" inputmode="numeric" value="${x.plan_costs?.cost ?? ''}"></div>
+          <div class="field"><label class="hint">Margen</label><p style="margin:12px 0 0">${margin(x) || '—'}</p></div></div>
+        <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="active"${x.active ? ' checked' : ''}> Visible en la tienda</label>
+        <p class="acc-msg" data-msg role="status"></p><button class="btn btn--g" type="submit">Guardar plan</button></form>`).join('')}
+      <form class="item" data-newplan="${p.id}" novalidate><b>Agregar plan a ${esc(p.name)}</b><div class="grid2">
+        <div class="field"><label class="hint">Plan</label><input name="name" maxlength="60" placeholder="Pantalla"></div>
+        <div class="field"><label class="hint">Duración (texto)</label><input name="duration" maxlength="40" placeholder="1 mes (30 días)"></div>
+        <div class="field"><label class="hint">Días</label><input name="days" inputmode="numeric" placeholder="30"></div>
+        <div class="field"><label class="hint">Precio de venta ($)</label><input name="price" inputmode="numeric"></div>
+        <div class="field"><label class="hint">Costo ($, opcional)</label><input name="cost" inputmode="numeric"></div></div>
+        <p class="acc-msg" data-msg role="status"></p><button class="btn btn--g" type="submit">Agregar plan</button></form>
+      <div class="act"><button class="btn ${p.active ? 'btn--no' : 'btn--ok'}" type="button" data-pv="${p.active ? 0 : 1}">${p.active ? 'Ocultar plataforma' : 'Mostrar plataforma'}</button></div>
+      </details>`).join('')}</div></section>
+  <section class="card2"><h2>Combos</h2><div class="list">${co.data.map(c => `<form class="item" data-combo="${c.id}" novalidate>
+      <div class="hd"><b>${esc(c.name)}</b><span class="status ${c.active ? 'st-activo' : 'st-suspendido'}">${c.active ? 'Visible' : 'Oculto'}</span></div>
+      <p class="hint">${c.combo_items.map(i => esc(planName(i.product_id, i.plan_idx))).join(' + ')} · por separado ${fmt(c.combo_items.reduce((a, i) => a + (pl.data.find(y => y.product_id === i.product_id && y.idx === i.plan_idx)?.price || 0), 0))}</p>
+      <div class="grid2"><div class="field"><label class="hint">Precio del combo ($)</label><input name="price" inputmode="numeric" value="${c.price}"></div>
+        <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:22px"><input type="checkbox" name="active"${c.active ? ' checked' : ''}> Visible en la tienda</label></div>
+      <p class="acc-msg" data-msg role="status"></p><button class="btn btn--g" type="submit">Guardar combo</button></form>`).join('')}</div></section>`;
+
+  const int = (f, k, min = 1) => { const n = parseInt(String(f[k].value).replace(/\D/g, ''), 10); return n >= min ? n : null; };
+  v.querySelectorAll('details[data-prod]').forEach(d => d.addEventListener('toggle', () => { if (d.open) openProd = d.dataset.prod; }));
+  v.querySelectorAll('[data-plan]').forEach(f => f.addEventListener('submit', async e => { e.preventDefault();
+    const price = int(f, 'price'), days = int(f, 'days'), costRaw = f.cost.value.trim(), cost = costRaw === '' ? null : int(f, 'cost', 0);
+    if (!price || !days || !f.name.value.trim() || !f.duration.value.trim()) return fail(f, new Error('Completa plan, duración, días y precio.'));
+    if (costRaw !== '' && cost == null) return fail(f, new Error('El costo debe ser un número.'));
+    if (cost != null && cost >= price && !confirm('El costo es igual o mayor que el precio: perderías dinero. ¿Guardar igual?')) return;
+    lock(f, true); const id = +f.dataset.plan;
+    const r1 = await db.from('plans').update({ name: f.name.value.trim(), duration: f.duration.value.trim(), days, price, active: f.active.checked }).eq('id', id);
+    const r2 = cost == null ? await db.from('plan_costs').delete().eq('plan_id', id) : await db.from('plan_costs').upsert({ plan_id: id, cost });
+    lock(f, false); const er = r1.error || r2.error; er ? fail(f, er) : (ok(f, 'Guardado ✓'), setTimeout(() => catalogAdmin(db), 700)); }));
+  v.querySelectorAll('[data-newplan]').forEach(f => f.addEventListener('submit', async e => { e.preventDefault();
+    const pid = f.dataset.newplan, price = int(f, 'price'), days = int(f, 'days'), costRaw = f.cost.value.trim(), cost = costRaw === '' ? null : int(f, 'cost', 0);
+    if (!price || !days || !f.name.value.trim() || !f.duration.value.trim()) return fail(f, new Error('Completa plan, duración, días y precio.'));
+    lock(f, true);
+    const idx = Math.max(-1, ...plansOf(pid).map(x => x.idx)) + 1;
+    const { data, error } = await db.from('plans').insert({ product_id: pid, idx, name: f.name.value.trim(), duration: f.duration.value.trim(), days, price }).select('id').single();
+    if (!error && cost != null) { const r = await db.from('plan_costs').upsert({ plan_id: data.id, cost }); if (r.error) { lock(f, false); return fail(f, r.error); } }
+    lock(f, false); error ? fail(f, error) : catalogAdmin(db); }));
+  v.querySelectorAll('[data-pv]').forEach(b => b.addEventListener('click', async () => {
+    const el = b.closest('[data-prod]'); lock(el, true);
+    const { error } = await db.from('products').update({ active: b.dataset.pv === '1' }).eq('id', el.dataset.prod);
+    error ? (lock(el, false), fail(el, error)) : catalogAdmin(db); }));
+  v.querySelectorAll('[data-combo]').forEach(f => f.addEventListener('submit', async e => { e.preventDefault();
+    const price = int(f, 'price'); if (!price) return fail(f, new Error('Escribe un precio válido.'));
+    lock(f, true); const { error } = await db.from('combos').update({ price, active: f.active.checked }).eq('id', f.dataset.combo);
+    lock(f, false); error ? fail(f, error) : (ok(f, 'Guardado ✓'), setTimeout(() => catalogAdmin(db), 700)); }));
+}
