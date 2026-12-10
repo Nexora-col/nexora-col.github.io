@@ -3,6 +3,7 @@ import config from '../supabase-config.js';
 import { sb } from './sb.js';
 
 export const WA_NUMBER = '573154686292';
+export const NEQUI = '3028557124', NEQUI_TX = '302 855 7124';
 const fmt = n => '$' + Math.round(n).toLocaleString('es-CO');
 const VKEY = 'nexora-vendedor', DAYS = 30;
 
@@ -48,6 +49,30 @@ export function message(rows, { code, total, name, ref, vendor } = {}) {
   if (!rows.length) return 'Hola NEXORA, quiero hacer un pedido.';
   const lines = rows.map(r => `• ${r.qty} × ${r.name} (${r.plan}): ${fmt(r.price * r.qty)}`).join('\n');
   return `Hola NEXORA, quiero hacer este pedido:\n${code ? `Pedido: ${code}\n` : ''}${lines}\nTotal: ${fmt(total ?? rows.reduce((a, r) => a + r.price * r.qty, 0))}` +
-    `${name ? `\nA nombre de: ${name}` : ''}${ref ? `\nCódigo de referido: ${ref}` : ''}${vendor ? `\nVendedor: ${vendor}` : ''}\nPago por Nequi.`;
+    `${name ? `\nA nombre de: ${name}` : ''}${ref ? `\nCódigo de referido: ${ref}` : ''}${vendor ? `\nVendedor: ${vendor}` : ''}\nPago por Nequi al ${NEQUI_TX}. Envío la captura cuando me confirmen.`;
 }
 export const waLink = text => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+
+// ---- bienvenida al registrar el pedido: el cliente ve el Nequi antes de abrir WhatsApp
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export function welcome({ code, total, text }) {
+  document.getElementById('bienvenida')?.remove();
+  const d = document.createElement('dialog');
+  d.className = 'welcome'; d.id = 'bienvenida'; d.setAttribute('aria-labelledby', 'bienvenida-h');
+  d.innerHTML = `<div class="wl-in">
+    <span class="wl-ic" aria-hidden="true">👋</span>
+    <h2 id="bienvenida-h">¡Bienvenid@ a NEXORA!</h2>
+    <p>Recibimos tu pedido${code ? ` <b>${esc(code)}</b>` : ''} por <b>${fmt(total)}</b>. Cuando te confirmemos por WhatsApp, paga a este Nequi:</p>
+    <div class="wl-nq"><small>Nequi NEXORA</small><b>${NEQUI_TX}</b><button type="button" data-copy>Copiar número</button></div>
+    <p class="hint">Envíanos la captura del pago en el chat y recibes tu acceso en 15 minutos.</p>
+    <a class="btn btn--p" href="${waLink(text)}">Abrir WhatsApp</a>
+  </div>`;
+  document.body.append(d);
+  const copy = d.querySelector('[data-copy]');
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(NEQUI); copy.textContent = 'Copiado ✓'; } catch { copy.textContent = NEQUI; }
+  });
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  d.addEventListener('close', () => d.remove());
+  d.showModal();
+}

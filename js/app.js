@@ -1,7 +1,7 @@
 // NEXORA · catálogo, combos, pedido por WhatsApp, 3D e instalación como app
 import { TILES, TOP } from './data.js';
 import { catalog } from './catalog.js';
-import { attribution, placeOrder, message as orderMessage, waLink, forgetToken } from './order.js';
+import { attribution, placeOrder, message as orderMessage, waLink, forgetToken, welcome } from './order.js';
 const { SERVICES, COMBOS } = await catalog;   // precios de la base de datos (o la copia local si no responde)
 const fmt = n => '$' + Math.round(n).toLocaleString('es-CO');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -173,7 +173,8 @@ sendBtn.addEventListener('click', async e => {
     sessionStorage.setItem('nexora-ultimo', JSON.stringify({ code: r.code, text }));
     cart = []; forgetToken(); refIn.value = ''; save();
     document.dispatchEvent(new CustomEvent('nexora:orders-changed'));
-    location.href = waLink(text);
+    drawer.close();
+    welcome({ code: r.code, total: r.total, text });
   } catch (err) {
     console.error(err);
     note.hidden = false; note.className = 'order-note is-error';

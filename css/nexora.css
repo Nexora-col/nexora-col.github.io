@@ -249,3 +249,17 @@ html{overflow-x:clip}
 .order-note.is-error{background:rgb(255 90 120/.1);border:1px solid rgb(255 90 120/.4);color:#ffc2cd}
 .order-note a{color:inherit;font-weight:700;text-decoration:underline}
 .drawer .btn[aria-busy]{opacity:.7;pointer-events:none}
+/* Nequi en el pedido y bienvenida al registrarlo */
+.nq-box{display:grid;gap:2px;padding:14px 16px;border-radius:16px;border:1px solid rgb(255 61 154/.5);background:rgb(255 61 154/.08)}
+.nq-box small{font-size:13px;font-weight:700;color:#ff8cc4}.nq-box b{font-size:22px;letter-spacing:.02em;font-variant-numeric:tabular-nums}.nq-box span{font-size:13px;color:var(--muted)}
+dialog.welcome{width:min(420px,calc(100vw - 32px));padding:0;border:1px solid var(--line2);border-radius:24px;background:rgb(10 12 18/.98);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+dialog.welcome[open]{animation:wl .4s var(--spring)}
+dialog.welcome::backdrop{background:rgb(0 0 0/.6);backdrop-filter:blur(4px)}
+@keyframes wl{from{transform:translateY(16px) scale(.96);opacity:0}}
+.wl-in{display:grid;gap:14px;padding:28px 24px;text-align:center}
+.wl-ic{font-size:40px;line-height:1}.wl-in h2{margin:0;font-size:24px;letter-spacing:-.02em}.wl-in p{margin:0;color:#c9d0db;line-height:1.5}.wl-in p b{color:var(--ink)}
+.wl-nq{display:grid;justify-items:center;gap:4px;padding:16px;border-radius:18px;border:1px solid rgb(53 208 255/.5);background:rgb(53 208 255/.06)}
+.wl-nq small{color:var(--muted);font-size:13px}.wl-nq b{font-size:30px;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.wl-nq button{margin-top:6px;height:38px;padding:0 16px;border-radius:99px;border:1px solid var(--line2);background:none;color:var(--ink);font:600 14px "Plus Jakarta Sans",system-ui;cursor:pointer}
+.welcome .btn{width:100%}
+@media (prefers-reduced-motion:reduce){dialog.welcome[open]{animation:none}}
