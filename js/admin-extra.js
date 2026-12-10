@@ -37,7 +37,7 @@ export async function summary(db) {
       <div class="stat"><small>Retiros por pagar</small><b>${fmt(asked.reduce((a, x) => a + x.amount, 0))}</b><small>${asked.length} solicitudes</small></div>
     </div><p class="hint">Ganancia del mes antes de comisiones: <b>${fmt(sales - cost)}</b>. Comisiones netas de todos los tiempos (ventas menos reembolsos): ${fmt(comMonth)}. Saldo que les debes hoy a los vendedores: ${fmt(owed)}.</p></section>
     <section class="card2"><h2>Tus cuentas en Excel</h2>
-      <p class="pn-sub">Descarga todos los pedidos con venta, costo, comisión y estado. Ábrelo y pega las filas en la hoja «Ventas» de tu libro NEXORA-cuentas.</p>
+      <p class="pn-sub">Descarga todos los pedidos con venta, costo, comisión y estado. Ábrelo y pega las filas en la hoja «Ventas» de tu libro NEXORA-cuentas (desde la celda A3). La hoja «Renovaciones» te dice a quién se le vence el plan.</p>
       <div class="act"><button class="btn btn--ok" type="button" data-xls>Descargar ventas para Excel</button></div>
       <p class="acc-msg" data-msg role="status"></p></section>`;
   const sec = v.querySelector('[data-xls]').closest('section');
@@ -52,12 +52,18 @@ export async function summary(db) {
 // ---- exportar pedidos a CSV para Excel (separador ; y BOM, como lo abre Excel en Colombia)
 const ymd = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 const cell = t => { const s = String(t ?? ''); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+// días que dura un plan según su texto: «1 mes (30 días)», «27 días», «3 meses», «1 año»; si no se entiende, 30
+export function planDays(t) {
+  const s = String(t || '').toLowerCase(), n = re => { const m = s.match(re); return m ? +m[1] : 0; };
+  return n(/(\d+)\s*d[ií]as?/) || 365 * n(/(\d+)\s*años?/) || 30 * n(/(\d+)\s*mes/) || 30;
+}
 export function salesCsv(orders) {
-  const head = ['Fecha', 'Pedido', 'Estado', 'Cliente', 'Productos', 'Venta', 'Costo', 'Comisión'];
+  const head = ['Fecha', 'Pedido', 'Estado', 'Cliente', 'Teléfono', 'Productos', 'Venta', 'Costo', 'Comisión', 'Días del plan'];
   const rows = orders.map(o => {
     const com = (o.commissions || []).filter(c => c.status !== 'cancelada').reduce((a, c) => a + c.amount, 0);
     const items = (o.order_items || []).map(i => `${i.qty} × ${i.name} (${i.plan})`).join(' + ');
-    return [ymd(o.confirmed_at || o.created_at), o.code, o.status, o.customer_name || '', items, o.total, o.order_costs?.cost ?? '', com];
+    const ds = (o.order_items || []).map(i => planDays(i.plan)), days = ds.length ? Math.min(...ds) : 0;   // el primero que vence
+    return [ymd(o.confirmed_at || o.created_at), o.code, o.status, o.customer_name || '', o.customer_phone || '', items, o.total, o.order_costs?.cost ?? '', com, days || ''];
   });
   return '\ufeff' + [head, ...rows].map(r => r.map(cell).join(';')).join('\r\n');
 }
@@ -65,7 +71,7 @@ export async function downloadSales(db) {
   const all = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db.from('orders')
-      .select('code,status,total,customer_name,created_at,confirmed_at,order_items(qty,name,plan),commissions(kind,amount,status),order_costs(cost)')
+      .select('code,status,total,customer_name,customer_phone,created_at,confirmed_at,order_items(qty,name,plan),commissions(kind,amount,status),order_costs(cost)')
       .order('created_at').range(from, from + 999);
     if (error) throw error;
     all.push(...data); if (data.length < 1000) break;
