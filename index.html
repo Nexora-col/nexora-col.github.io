@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="navidad">
 <head>
 <meta charset="utf-8">
 <script>
-// Abrir en Chrome: en Android, si la página se abre dentro de WhatsApp, Instagram, Facebook, TikTok
-// u otro navegador, se pasa a Chrome. Si Chrome no está instalado, se queda aquí (parámetro nx=1 evita repetir).
-(function () {
-  var ua = navigator.userAgent, u = new URL(location.href);
-  if (!/Android/i.test(ua) || u.searchParams.has('nx') || matchMedia('(display-mode: standalone)').matches) return;
-  var chrome = /Chrome\/\d/.test(ua) && !/; wv\)|SamsungBrowser|EdgA|OPR|OPT\/|YaBrowser|UCBrowser|MiuiBrowser|HeyTap|VivoBrowser|Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Snapchat|GSA\//.test(ua);
-  if (chrome) return;
-  u.searchParams.set('nx', '1');
-  location.replace('intent://' + location.host + location.pathname + location.search +
-    '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u.href) + ';end');
-})();
+  // Abrir en Chrome: en Android, si la página se abre dentro de WhatsApp, Instagram, Facebook, TikTok
+  // u otro navegador, se pasa a Chrome. Si Chrome no está instalado, se queda aquí (parámetro nx=1 evita repetir).
+  (function () {
+    var ua = navigator.userAgent, u = new URL(location.href);
+    if (!/Android/i.test(ua) || u.searchParams.has('nx') || matchMedia('(display-mode: standalone)').matches) return;
+    var chrome = /Chrome\/\d/.test(ua) && !/; wv\)|SamsungBrowser|EdgA|OPR|OPT\/|YaBrowser|UCBrowser|MiuiBrowser|HeyTap|VivoBrowser|Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Snapchat|GSA\//.test(ua);
+    if (chrome) return;
+    u.searchParams.set('nx', '1');
+    location.replace('intent://' + location.host + location.pathname + location.search +
+      '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u.href) + ';end');
+  })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NEXORA · Streaming, música e IA en Colombia</title>
@@ -34,16 +34,32 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/nexora.css">
+<link rel="stylesheet" href="css/nexora.css?v=2">
+<!-- Temporada navideña: decoración con fotografía real (nieve + luces). Se quita borrando class="navidad" del <html> y este link. -->
+<link rel="stylesheet" href="css/navidad.css?v=26">
+<script>
+  // La decoración navideña se retira sola después del 6 de enero.
+  (function () {
+    var d = new Date();
+    if (d.getMonth() === 0 && d.getDate() > 6) document.documentElement.classList.remove('navidad');
+    if (document.documentElement.classList.contains('navidad')) {
+      document.title = '🎄 NEXORA · Navidad';
+      var ic = document.querySelector('link[rel="icon"]');
+      if (ic) ic.href = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Ctext%20y='.9em'%20font-size='86'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E";
+    }
+  })();
+</script>
 </head>
 <body>
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="nv-pino" aria-hidden="true"></div>
+<div class="nv-snow" aria-hidden="true"><i style="--x:4%;--s:18px;--d:15s;--dl:-2s;--o:.85;--b:0"></i><i style="--x:11%;--s:12px;--d:19s;--dl:-9s;--o:.5;--b:1px"></i><i style="--x:18%;--s:24px;--d:13s;--dl:-5s;--o:.9;--b:0"></i><i style="--x:25%;--s:10px;--d:22s;--dl:-12s;--o:.4;--b:1.4px"></i><i style="--x:33%;--s:16px;--d:17s;--dl:-1s;--o:.75;--b:0"></i><i style="--x:40%;--s:21px;--d:14s;--dl:-7s;--o:.85;--b:.3px"></i><i style="--x:47%;--s:11px;--d:21s;--dl:-3s;--o:.45;--b:1.2px"></i><i style="--x:54%;--s:26px;--d:12s;--dl:-10s;--o:.9;--b:0"></i><i style="--x:61%;--s:14px;--d:18s;--dl:-6s;--o:.7;--b:.4px"></i><i style="--x:68%;--s:10px;--d:23s;--dl:-14s;--o:.4;--b:1.5px"></i><i style="--x:75%;--s:19px;--d:15s;--dl:-2s;--o:.8;--b:0"></i><i style="--x:82%;--s:13px;--d:20s;--dl:-8s;--o:.5;--b:1px"></i><i style="--x:89%;--s:22px;--d:13s;--dl:-4s;--o:.88;--b:0"></i><i style="--x:95%;--s:12px;--d:19s;--dl:-11s;--o:.5;--b:1.2px"></i><i style="--x:8%;--s:15px;--d:24s;--dl:-16s;--o:.6;--b:.6px"></i><i style="--x:30%;--s:9px;--d:25s;--dl:-13s;--o:.38;--b:1.6px"></i><i style="--x:58%;--s:17px;--d:16s;--dl:-7s;--o:.75;--b:0"></i><i style="--x:86%;--s:10px;--d:26s;--dl:-18s;--o:.4;--b:1.4px"></i></div>
 
 <header class="nav"><div class="wrap">
-  <a class="logo" href="#top"><img src="assets/marca/nexora-icono.svg" alt="" width="46" height="46">NEXORA</a>
+  <a class="logo" href="#top"><img src="assets/marca/nexora-icono.svg" alt="" aria-hidden="true" width="46" height="46">NEXORA</a>
   <nav class="links" aria-label="Principal"><a href="#catalogo">Catálogo</a><a href="#combos">Combos</a><a href="#como">Cómo comprar</a><a href="#preguntas">Preguntas</a></nav>
   <div class="navr">
-    <button class="nav-btn" type="button" data-open-acc aria-label="Tu cuenta"><span class="avatar" data-avatar hidden></span><svg data-acc-icon viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="tx" data-acc-label>Iniciar sesión</span></button>
+    <button class="nav-btn" type="button" data-open-acc aria-label="Cuentas próximamente" title="Las cuentas estarán disponibles pronto"><span class="avatar" data-avatar hidden></span><svg data-acc-icon viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="tx" data-acc-label>Cuentas próximamente</span></button>
     <button class="nav-btn" type="button" data-open-cart aria-label="Tu pedido"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h2l1.6 8.2a1.5 1.5 0 0 0 1.5 1.2h6.3a1.5 1.5 0 0 0 1.5-1.1L17 7H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="16.8" r="1.2" fill="currentColor"/><circle cx="14.5" cy="16.8" r="1.2" fill="currentColor"/></svg><span class="tx">Tu pedido</span><span class="count is-zero" data-count>0</span></button>
     <a class="btn btn--p" href="https://wa.me/573154686292" data-wa target="_blank" rel="noopener">Pedir por WhatsApp</a>
   </div>
@@ -51,11 +67,15 @@
 
 <main id="top">
   <section class="wrap hero" aria-labelledby="hero-h">
+    <div class="nv-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div>
-      <span class="kicker" data-ico="whatsapp">Pago por Nequi · entrega por WhatsApp</span>
-      <h1 id="hero-h">Todo tu streaming,<br><span class="gt">en un solo lugar</span></h1>
-      <p class="lead">Netflix desde $7.500 al mes. Elige entre 28 plataformas, arma tu pedido y recibe el acceso en el mismo chat.</p>
+      <span class="kicker nv-kicker" data-ico="whatsapp">Edición navideña · entrega en 15 min</span>
+      <span class="kicker k-normal" data-ico="whatsapp">Pago por Nequi · entrega por WhatsApp</span>
+      <h1 id="hero-h"><span class="h-normal">Todo tu streaming,<br><span class="gt">en un solo lugar</span></span><span class="h-nav">Esta Navidad,<br><span class="gt letters"><i style="--i:0">m</i><i style="--i:1">a</i><i style="--i:2">r</i><i style="--i:3">a</i><i style="--i:4">t</i><i style="--i:5">ó</i><i style="--i:6">n</i> <i style="--i:7">e</i><i style="--i:8">n</i> <i style="--i:9">f</i><i style="--i:10">a</i><i style="--i:11">m</i><i style="--i:12">i</i><i style="--i:13">l</i><i style="--i:14">i</i><i style="--i:15">a</i></span></span></h1>
+      <p class="lead l-normal">Netflix desde $7.500 al mes. Elige entre 28 plataformas, arma tu pedido y recibe el acceso en el mismo chat.</p>
+      <p class="lead l-nav">Netflix desde $7.500 al mes. Arma tu plan de temporada, paga por Nequi y recibe el acceso en 15 minutos.</p>
       <div class="row"><a class="btn btn--p" href="#catalogo">Ver el catálogo</a><a class="btn btn--g" href="https://wa.me/573154686292" data-wa target="_blank" rel="noopener">Pedir por WhatsApp</a></div>
+      <p class="nv-aviso">🎄 <span data-nv-dias>Pide a tiempo para Navidad</span></p>
       <div class="trust"><div><b>28</b>plataformas</div><div><b>$7.500</b>desde</div><div><b>15 min</b>entrega</div></div>
     </div>
     <div class="wall" aria-hidden="true"><div class="wall__in" id="wall"></div></div>
@@ -69,7 +89,9 @@
   </div></section>
 
   <section class="sec wrap" id="catalogo" aria-labelledby="cat-h">
+    <div class="nv-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <h2 class="h2" id="cat-h">Elige tu plataforma</h2><p class="sub">Toca un logo para ver sus planes y agrégalo a tu pedido.</p>
+    <details class="plan-glossary"><summary>¿Qué significan los planes?</summary><p><b>Pantalla genérica:</b> acceso compartido, la opción más económica; los datos pueden cambiar durante el plazo y te avisamos.<br><b>Pantalla original:</b> perfil propio en una cuenta que se renueva cada mes.<br><b>Original renovable:</b> igual a original, pero el plan se renueva automáticamente.<br><b>Pantalla internacional:</b> perfil en una cuenta de otro país.<br><b>Cuenta completa:</b> la cuenta es solo tuya, con todos sus perfiles.</p></details>
     <div class="bar">
       <label class="search"><span aria-hidden="true">🔍</span><span class="sr">Buscar plataforma</span><input id="buscar" type="search" autocomplete="off" placeholder="Buscar plataforma…"></label>
       <div role="group" aria-label="Categorías" class="tabs" id="tabs"></div>
@@ -79,35 +101,38 @@
   </section>
 
   <section class="sec wrap" id="combos" aria-labelledby="combos-h">
-    <h2 class="h2" id="combos-h">Combos que ahorran</h2><p class="sub">Lleva varias plataformas juntas y paga menos.</p>
-    <div class="combos" id="combo-list"></div>
+    <div class="nv-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <h2 class="h2" id="combos-h">Combos que ahorran</h2><p class="sub">Lleva varias plataformas juntas y paga menos. Toca una caja para abrirla.</p>
+    <div class="cboxes" id="combo-boxes" role="group" aria-label="Tipos de combo"></div>
+    <div class="combos" id="combo-list" hidden></div>
   </section>
 
-  <section class="sec wrap" id="como" aria-labelledby="gar-h"><div class="two">
+  <section class="sec wrap" id="como" aria-labelledby="gar-h"><div class="nv-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="two">
     <div class="panel"><span class="shield" aria-hidden="true">🛡️</span><h2 class="h2" id="gar-h" style="margin:0">Garantía durante todo tu plan</h2>
       <ul class="checks"><li>Si tu pantalla deja de funcionar, te la reponemos gratis dentro del plazo.</li><li>Te avisamos antes de que venza para que renueves sin perder tu perfil.</li><li>Si no podemos entregarte, te devolvemos el dinero.</li></ul></div>
-    <div class="panel"><p style="margin:0;color:var(--muted)">Así de rápido</p><div class="big gt">15 minutos</div><p style="margin:0;color:#c9d0db">Desde que pagas hasta que tienes tu acceso, de 8 a.m. a 10 p.m.</p>
+    <div class="panel"><p style="margin:0;color:var(--muted)">Así de rápido</p><div class="big gt letters"><i style="--i:0">1</i><i style="--i:1">5</i> <i style="--i:2">m</i><i style="--i:3">i</i><i style="--i:4">n</i><i style="--i:5">u</i><i style="--i:6">t</i><i style="--i:7">o</i><i style="--i:8">s</i></div><p style="margin:0;color:#c9d0db">Desde que pagas hasta que tienes tu acceso, de 8 a.m. a 10 p.m.</p>
       <div class="timeline"><div><b aria-hidden="true">🛒</b><strong>Armas tu pedido</strong><span>Eliges plataformas y planes aquí en la página.</span></div><div><b aria-hidden="true">💬</b><strong>Lo envías por WhatsApp</strong><span>El mensaje sale escrito con tu lista y el total.</span></div><div><b aria-hidden="true">💜</b><strong>Pagas por Nequi</strong><span>Al Nequi 302 855 7124, cuando confirmamos tu pedido en el chat.</span></div><div><b aria-hidden="true">✅</b><strong>Recibes tu acceso</strong><span>Correo y contraseña en el mismo chat.</span></div></div></div>
   </div></section>
 
   <section class="sec wrap" aria-labelledby="cuenta-h2"><div class="two">
-    <div class="panel"><h2 class="h2" id="cuenta-h2" style="margin:0">Tus suscripciones, en tu cuenta</h2><p style="margin:0;color:#c9d0db">Crea tu cuenta gratis: ves qué tienes activo, cuántos días te quedan y renuevas con un toque.</p>
+    <div class="panel"><h2 class="h2" id="cuenta-h2" style="margin:0">Tus suscripciones, en tu cuenta <span class="soon">Próximamente</span></h2><p style="margin:0;color:#c9d0db">Muy pronto podrás ver qué tienes activo, cuántos días te quedan y renovar con un toque. Hoy puedes pedir sin cuenta.</p>
       <div class="subx-list" id="subs-demo" aria-hidden="true"></div>
-      <button class="btn btn--g" type="button" data-open-acc>Crear mi cuenta</button></div>
+      <button class="btn btn--g" type="button" disabled title="Disponible próximamente">Crear mi cuenta · pronto</button></div>
     <div class="panel" id="app"><h2 class="h2" style="margin:0">Instálala como una app</h2><p style="margin:0;color:#c9d0db">Agrega NEXORA a la pantalla de inicio de tu celular y entra con un toque.</p>
-      <div class="install"><img src="assets/marca/nexora-icono.svg" alt=""><div style="line-height:1.3"><b>NEXORA</b><br><small style="color:var(--muted)">Para Android, iPhone y computador</small></div><button class="btn btn--p" type="button" id="install" style="height:40px;padding:0 16px;margin-left:auto">Instalar</button></div>
+      <div class="install"><img src="assets/marca/nexora-icono.svg" alt="" aria-hidden="true"><div style="line-height:1.3"><b>NEXORA</b><br><small style="color:var(--muted)">Para Android, iPhone y computador</small></div><button class="btn btn--p" type="button" id="install" style="height:40px;padding:0 16px;margin-left:auto">Instalar</button></div>
       <p class="install-tip" id="install-tip" hidden></p></div>
   </div></section>
 
-  <section class="sec wrap" aria-labelledby="ref-h"><div class="ref"><div><h3 id="ref-h">Trae a un amigo y ganan los dos</h3><p>Comparte tu código. Cuando tu amigo haga su primer pedido, los dos reciben $1.000 de descuento en su próxima compra.</p></div><button class="code" type="button" id="ref-code" data-open-acc>Crea tu cuenta para tener tu código</button></div></section>
+  <section class="sec wrap" aria-labelledby="ref-h"><div class="ref"><div><h3 id="ref-h">Trae a un amigo y ganan los dos <span class="soon">Próximamente</span></h3><p>Muy pronto: comparte tu código y, cuando tu amigo haga su primer pedido, los dos reciben $1.000 de descuento en la próxima compra.</p></div><button class="code" type="button" id="ref-code" disabled title="Disponible próximamente">Código disponible pronto</button></div></section>
 
   <section class="sec wrap" id="preguntas" aria-labelledby="faq-h">
+    <div class="nv-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <h2 class="h2" id="faq-h">Preguntas frecuentes</h2><p class="sub">Si te queda otra duda, escríbenos por WhatsApp.</p>
     <div class="faq">
       <details><summary>¿Qué diferencia hay entre pantalla y cuenta completa?</summary><p>Una pantalla es un perfil para ti dentro de una cuenta compartida. La cuenta completa es solo tuya y usas todos sus perfiles.</p></details>
       <details><summary>¿Qué significa genérica y original?</summary><p>Original es un perfil en una cuenta que se renueva cada mes. Genérica es la opción más económica: los datos de acceso pueden cambiar durante el plazo y te enviamos los nuevos.</p></details>
       <details><summary>¿Qué pasa si una pantalla deja de funcionar?</summary><p>Escríbenos por WhatsApp dentro del plazo de tu plan y te la reponemos gratis. Si no podemos entregarte, te devolvemos el dinero.</p></details>
-      <details><summary>¿Cuánto tarda la entrega?</summary><p>Unos 15 minutos desde que pagas, de 8 a.m. a 10 p.m. Fuera de ese horario te entregamos apenas abramos.</p></details>
+      <details><summary>¿Cuánto tarda la entrega?</summary><p>Unos 15 minutos desde que pagas, de 8 a.m. a 10 p.m. Fuera de ese horario te entregamos appena abramos.</p></details>
       <details><summary>¿Cómo pago?</summary><p>Por Nequi, al número 302 855 7124. Lo ves al enviar tu pedido y también va en tu mensaje de WhatsApp. Pagas solo después de que confirmamos el pedido en el chat.</p></details>
       <details><summary>¿Cómo funciona el código de referido?</summary><p>Crea tu cuenta y copia tu código. Tu amigo lo escribe en su pedido; cuando haga su primera compra, los dos reciben $1.000 de descuento en la siguiente.</p></details>
     </div>
@@ -115,9 +140,10 @@
 </main>
 
 <footer class="foot"><div class="wrap">
-  <div><a class="logo" href="#top" style="margin-bottom:12px"><img src="assets/marca/nexora-icono.svg" alt="" width="40" height="40">NEXORA</a><p style="margin:0;max-width:30em">Suscripciones de streaming, música, diseño e IA en Colombia, con pago por Nequi y entrega por WhatsApp.</p></div>
+  <div><a class="logo" href="#top" style="margin-bottom:12px"><img src="assets/marca/nexora-icono.svg" alt="" aria-hidden="true" width="40" height="40">NEXORA</a><p style="margin:0;max-width:30em">Suscripciones de streaming, música, diseño e IA en Colombia, con pago por Nequi y entrega por WhatsApp.</p></div>
   <div><b>Tienda</b><a href="#catalogo">Catálogo</a><a href="#combos">Combos</a><a href="#preguntas">Preguntas</a><a href="#app">Instalar la app</a><a href="vendedor/">Vende con NEXORA y gana comisión</a></div>
   <div><b>Contacto</b><a href="https://wa.me/573154686292" target="_blank" rel="noopener">WhatsApp 315 468 6292</a><span>Atención de 8 a.m. a 10 p.m.</span></div>
+  <p class="nv-feliz">🎄 ¡Feliz Navidad de parte del equipo NEXORA!</p>
   <p class="legal">© 2026 NEXORA. Los nombres y logos de cada plataforma son marcas de sus dueños; NEXORA no está afiliada a ellas.</p>
 </div></footer>
 
@@ -172,7 +198,31 @@
   </div>
 </dialog>
 
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=3"></script>
 <script type="module" src="js/auth.js"></script>
+<script>
+  // Extras de temporada: cuenta regresiva + aparición suave al hacer scroll
+  (function () {
+    if (!document.documentElement.classList.contains('navidad')) return;
+    var el = document.querySelector('[data-nv-dias]');
+    if (el) {
+      var now = new Date(), y = now.getFullYear();
+      var hoy = new Date(y, now.getMonth(), now.getDate());
+      var d = Math.round((new Date(y, 11, 25) - hoy) / 86400000);
+      if (d > 1) el.textContent = 'Faltan ' + d + ' días para Navidad — pide a tiempo';
+      else if (d === 1) el.textContent = '¡Mañana es Navidad! — pide a tiempo';
+      else if (d === 0) el.textContent = '¡Feliz Navidad!';
+      else el.textContent = '¡Felices fiestas! — entrega en 15 min';
+    }
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+      var items = document.querySelectorAll('main > section, .foot');
+      items.forEach(function (s) { s.classList.add('nv-reveal'); });
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+      }, { threshold: .12, rootMargin: '0px 0px -8% 0px' });
+      items.forEach(function (s) { io.observe(s); });
+    }
+  })();
+</script>
 </body>
 </html>

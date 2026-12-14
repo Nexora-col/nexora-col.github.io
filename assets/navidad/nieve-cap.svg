@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 52" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="nv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#cfe0f7"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#nv)" d="
+    M3,34
+    C1,16 12,8 27,11
+    Q74,2 122,9
+    Q172,16 214,8
+    C229,5 239,14 237,33
+    Q233,51 223,34
+    Q214,45 205,34
+    Q196,51 185,34
+    Q176,44 167,34
+    Q157,50 146,34
+    Q138,45 129,34
+    Q119,51 108,34
+    Q99,44 90,34
+    Q80,50 69,34
+    Q60,45 51,34
+    Q40,51 29,34
+    Q18,43 3,34 Z"/>
+  <path fill="#ffffff" opacity=".9" d="
+    M20,16 Q60,6 104,12 Q78,13 54,16 Q36,18 20,16 Z"/>
+</svg>

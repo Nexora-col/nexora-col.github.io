@@ -1,0 +1,204 @@
+/* NEXORA · Edición navideña
+   - Fondo: noche de invierno (degradado azul-ciruela). Sin fotos.
+   - Copos de nieve reales (copo.svg) cayendo por toda la página.
+   - Luces tipo casa decorada: tiras de bombillos que titilan en el hero y en cada sección.
+   - Gorro de Santa real (gorro.png) puesto en la esquina del logo NEXORA.
+   Se desactiva quitando class="navidad" del <html> y el <link>.
+   El script de index.html la retira sola después del 6 de enero.
+*/
+
+/* --- Textos de temporada --- */
+.h-nav, .l-nav, .nv-kicker { display: none; }
+.navidad .h-normal, .navidad .l-normal, .navidad .k-normal { display: none; }
+.navidad .h-nav { display: block; }
+.navidad .l-nav { display: block; }
+.navidad .nv-kicker { display: inline-flex; }
+
+/* --- Fondo: noche de invierno --- */
+.navidad .bg {
+  background:
+    radial-gradient(130% 90% at 50% -15%, #15325a 0%, transparent 55%),
+    radial-gradient(90% 80% at 88% 115%, #2b1746 0%, transparent 55%),
+    radial-gradient(70% 60% at 8% 92%, #0e2340 0%, transparent 60%),
+    #060811;
+}
+.navidad .bg i { display: none; }
+.navidad .bg::after { display: none; }
+
+/* --- Copos de nieve reales cayendo (encima de la página) --- */
+.nv-snow { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.nv-snow i {
+  position: absolute; top: -8%; left: var(--x);
+  width: var(--s); height: var(--s);
+  background: url("../assets/navidad/copo.svg") center / contain no-repeat;
+  opacity: var(--o, .8); filter: blur(var(--b, 0));
+  animation: nv-caer var(--d) linear infinite;
+  animation-delay: var(--dl, 0s);
+  will-change: transform;
+}
+@keyframes nv-caer {
+  0%   { transform: translate(0, -12vh) rotate(0deg);   opacity: 0; }
+  10%  { opacity: var(--o, .8); }
+  50%  { transform: translate(22px, 48vh) rotate(180deg); }
+  90%  { opacity: var(--o, .8); }
+  100% { transform: translate(0, 112vh) rotate(360deg);  opacity: 0; }
+}
+
+/* --- Luces tipo casa decorada (hero + secciones) --- */
+.navidad .nv-lights {
+  position: absolute; top: 0; left: 0; right: 0; height: 44px;
+  z-index: 3; pointer-events: none;
+  display: flex; justify-content: space-around; align-items: flex-start; padding: 0 12px;
+}
+.navidad .nv-lights::before {           /* el cable */
+  content: ""; position: absolute; top: 5px; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .22) 6%, rgb(255 255 255 / .22) 94%, transparent);
+}
+.navidad .nv-lights i {                  /* cada bombillo colgando */
+  position: relative; margin-top: 19px; width: 12px; height: 17px;
+  border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%;
+  background: radial-gradient(circle at 38% 30%, #fff, var(--c) 60%);
+  box-shadow: 0 0 7px 1px var(--c), 0 0 15px 3px var(--c);
+  animation: nv-twinkle 2.6s ease-in-out infinite;
+}
+.navidad .nv-lights i::before {          /* hilo al cable */
+  content: ""; position: absolute; left: 50%; top: -17px; transform: translateX(-50%);
+  width: 1px; height: 17px; background: rgb(255 255 255 / .22);
+}
+.navidad .nv-lights i:nth-child(5n+1) { --c:#ffd27a; }
+.navidad .nv-lights i:nth-child(5n+2) { --c:#ff7a7a; animation-delay:-.5s; }
+.navidad .nv-lights i:nth-child(5n+3) { --c:#8ef0b0; animation-delay:-1s; }
+.navidad .nv-lights i:nth-child(5n+4) { --c:#7ec8ff; animation-delay:-1.5s; }
+.navidad .nv-lights i:nth-child(5n+5) { --c:#fff1c2; animation-delay:-2s; }
+@keyframes nv-twinkle {
+  0%,100% { opacity: 1;  filter: brightness(1.15); }
+  50%     { opacity: .5; filter: brightness(.75); }
+}
+
+/* Hero y secciones necesitan posición y aire arriba para las luces */
+.navidad .hero { position: relative; isolation: isolate; overflow: hidden; padding-top: 74px; }
+.navidad .hero > div:not(.nv-lights) { position: relative; z-index: 1; }
+.navidad .sec { position: relative; }
+
+/* --- Titular helado + kicker dorado --- */
+.navidad .h-nav .gt {
+  background: linear-gradient(100deg, #dbe9ff 0%, #8ec5ff 42%, #ffe6a8 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 14px rgb(120 170 255 / .25));
+}
+/* Letras del titular que cambian de color una a una */
+.navidad .gt.letters {
+  background: none !important; -webkit-text-fill-color: currentColor;
+  filter: drop-shadow(0 2px 12px rgb(0 0 0 / .45));
+}
+.navidad .letters i {
+  display: inline-block; font-style: normal; color: #ff8a8a;
+  animation: nv-letter 5s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -.16s);
+}
+@keyframes nv-letter {
+  0%,100% { color: #ff8a8a; }
+  25%     { color: #ffd166; }
+  50%     { color: #7ee8c0; }
+  75%     { color: #8ab4ff; }
+}
+.navidad .nv-kicker {
+  background: rgb(255 215 150 / .10);
+  border-color: rgb(255 215 150 / .40);
+  color: #ffe3ad;
+}
+
+/* --- Gorro de Santa puesto en la esquina del logo --- */
+.navidad .logo { position: relative; }
+.navidad .logo::before {
+  content: ""; position: absolute; z-index: 6; pointer-events: none;
+  left: 12px; top: -12px; width: 37px; height: 36px;
+  background: url("../assets/navidad/gorro.png") center / contain no-repeat;
+  transform: rotate(14deg) translateZ(0);
+  transform-origin: bottom left;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / .55));
+  backface-visibility: hidden; will-change: transform;
+}
+
+/* --- Aviso: entrega a tiempo para Navidad --- */
+.nv-aviso { display: none; }
+.navidad .nv-aviso {
+  display: inline-flex; align-items: center; gap: 8px; margin: 16px 0 0;
+  padding: 9px 16px; border-radius: 99px; font-size: 14px; font-weight: 600;
+  color: #ffe3ad; background: rgb(255 215 150 / .10); border: 1px solid rgb(255 215 150 / .35);
+}
+.navidad .nv-aviso b { color: #fff; }
+
+/* (Gorro del botón de WhatsApp: retirado a pedido) */
+
+/* --- Escarcha / nieve acumulada en el borde superior de las tarjetas --- */
+/* Nieve posada en el borde superior — combos, paneles, algunas tarjetas y WhatsApp */
+.navidad .cbox, .navidad .panel, .navidad .card { position: relative; }
+.navidad .cbox, .navidad .panel, .navidad .card:nth-child(3n+1) { overflow: visible; }
+.navidad .cbox::after,
+.navidad .panel::after,
+.navidad .card:nth-child(3n+1)::after {
+  content: ""; position: absolute; left: 5%; right: 5%; top: -18px; height: 32px;
+  z-index: 3; pointer-events: none;
+  background: url("../assets/navidad/nieve-cap.svg") center top / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 3px rgb(18 36 72 / .4));
+}
+/* Formas distintas (volteadas / más bajas) para que no se repitan */
+.navidad .cbox:nth-child(2)::after,
+.navidad .panel:nth-of-type(2)::after,
+.navidad .card:nth-child(6n+4)::after { transform: scaleX(-1); }
+.navidad .cbox:nth-child(3)::after,
+.navidad .card:nth-child(9n+7)::after { transform: scaleX(-1) scaleY(.92); top: -14px; }
+
+/* Árbol de destellos grande en el fondo (recortado de la referencia) */
+.nv-pino {
+  position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%);
+  width: 520px; height: 460px; z-index: -1; pointer-events: none;
+  background: url("../assets/navidad/pino.png") bottom center / contain no-repeat;
+  opacity: .62; animation: nv-brillo 3.4s ease-in-out infinite;
+}
+/* Titileo más notorio */
+@keyframes nv-brillo { 0%,100% { opacity: .42; } 50% { opacity: .85; } }
+@media (max-width: 760px) { .nv-pino { width: 300px; height: 270px; bottom: 54px; } }
+
+/* --- Mensaje Feliz Navidad en el pie --- */
+.nv-feliz { display: none; }
+.navidad .nv-feliz { display: block; margin: 0 0 6px; font-weight: 700; color: #ffe3ad; }
+
+/* --- Etiqueta "Precio navideño" en los combos --- */
+.navidad .combo::before {
+  content: "🎄 Precio navideño"; position: absolute; z-index: 3;
+  top: 16px; left: 16px; font-size: 11px; font-weight: 800;
+  padding: 4px 9px; border-radius: 99px; color: #ffe3ad;
+  background: rgb(255 215 150 / .14); border: 1px solid rgb(255 215 150 / .40);
+}
+
+/* --- Pulido: aparición al scroll, hover, escarcha en el nav, afinado --- */
+.navidad .nv-reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+.navidad .nv-reveal.in { opacity: 1; transform: none; }
+
+.navidad .combo, .navidad .panel { transition: transform .25s ease, box-shadow .25s ease; }
+.navidad .combo:hover, .navidad .panel:hover { transform: translateY(-4px); box-shadow: 0 20px 44px -20px rgb(0 0 0 / .7); }
+
+/* Escarcha colgando del borde inferior de la barra */
+.navidad .nav { position: relative; }
+.navidad .nav::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; z-index: 6; pointer-events: none;
+  background: url("../assets/navidad/nieve-cap.svg") left top / 150px 100% repeat-x;
+  opacity: .9; filter: drop-shadow(0 2px 2px rgb(18 36 72 / .3));
+}
+
+/* Afinado: nieve que cae un poco más tenue para no competir con el texto */
+.nv-snow { opacity: .8; }
+
+/* --- Móvil --- */
+@media (max-width: 760px) {
+  .navidad .nv-lights { height: 38px; }
+  .navidad .nv-lights i { width: 10px; height: 14px; margin-top: 16px; }
+  .navidad .nv-lights i::before { top: -15px; height: 15px; }
+  .navidad .logo::before { left: 11px; top: -14px; width: 30px; height: 29px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-snow i, .navidad .nv-lights i, .navidad .letters i { animation: none; }
+}

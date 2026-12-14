@@ -11,12 +11,19 @@ const byId = id => SERVICES.find(s => s.id === id);
 const CATS = { streaming: 'Películas y series', tv: 'TV y fútbol', musica: 'Música', trabajo: 'Diseño y oficina', aprende: 'IA e idiomas', juegos: 'Juegos' };
 const minPrice = s => Math.min(...s.plans.map(p => p[2]));
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const PLAN_HELP = {
+  'Pantalla genérica': 'Acceso compartido, la opción más económica. Los datos pueden cambiar durante el plazo y te avisamos.',
+  'Pantalla original': 'Perfil propio en una cuenta que se renueva cada mes.',
+  'Pantalla original renovable': 'Igual a original, pero el plan se renueva automáticamente.',
+  'Pantalla internacional': 'Perfil en una cuenta de otro país.',
+  'Cuenta completa': 'La cuenta es solo tuya y usas todos sus perfiles.'
+};
 
 // ---------------------------------------------------------------- logo en cuadro
 export function ico(id, size) {
   const [bg, m, k] = TILES[id] || ['#222', 'm', .6];
   const glow = byId(id)?.brand || (id === 'whatsapp' ? '#25d366' : '#35d0ff');
-  return `<span class="ico ${m === 'w' ? 'white' : m === 'f' ? 'full' : ''}${id === 'whatsapp' ? ' bare' : ''}" style="--tile:${bg};--k:${k};--glow:${glow}${size ? `;--s:${size}px` : ''}"><img src="assets/logos/${id}.svg" alt="" loading="lazy"></span>`;
+  return `<span class="ico ${m === 'w' ? 'white' : m === 'f' ? 'full' : ''}${id === 'whatsapp' ? ' bare' : ''}" style="--tile:${bg};--k:${k};--glow:${glow}${size ? `;--s:${size}px` : ''}"><img src="assets/logos/${id}.svg?v=2" alt="${id === 'whatsapp' ? 'WhatsApp' : id === 'nequi' ? 'Nequi' : byId(id)?.name || id}" loading="lazy"></span>`;
 }
 window.nexoraIco = ico;
 document.querySelectorAll('[data-ico]').forEach(el => {
@@ -27,6 +34,21 @@ document.querySelectorAll('[data-ico]').forEach(el => {
 // ---------------------------------------------------------------- pared 3D
 const WALL = ['netflix','disney','prime','hbo','spotify','youtube','paramount','vix','chatgpt','canva','crunchyroll','appletv','win','directv','capcut','duolingo','gamepass','deezer','office','universal','tidal','mubi','claro','plex','jellyfin'];
 const HOT = [0, 1, 4, 8];
+const NAVIDAD = document.documentElement.classList.contains('navidad');
+if (NAVIDAD) {
+  // Cada letra del titular cambia de color con su propio ritmo.
+  document.querySelectorAll('.letters').forEach(el => {
+    const text = el.textContent;
+    el.textContent = '';
+    [...text].forEach((ch, i) => {
+      const letter = document.createElement('i');
+      letter.style.setProperty('--i', i);
+      letter.textContent = ch === ' ' ? '\u00a0' : ch;
+      el.appendChild(letter);
+    });
+  });
+}
+// Los logos se dejan limpios: la decoración va en guirnaldas y corona, no encima de cada icono.
 $('#wall').innerHTML = WALL.map((id, n) => ico(id).replace('class="ico', `class="ico${HOT.includes(n) ? ' hot' : ''}`)
   .replace('style="', `style="--n:${n};--z:${HOT.includes(n) ? 60 : n * 37 % 50};`)).join('');
 if (FINE && !REDUCED) {
@@ -63,7 +85,7 @@ function select(s, user = true) {
   det.innerHTML = `<div class="det__top"><span class="halo"></span>${ico(s.id)}</div><div class="det__in">
     <div><p class="cat">${CATS[s.cat]}</p><h3>${s.name}</h3></div><p>${s.note}</p>
     <fieldset style="border:0;margin:0;padding:0;display:grid;gap:10px"><legend class="sr">Plan de ${s.name}</legend>
-    ${s.plans.map((p, j) => `<label class="opt${j ? '' : ' on'}"><input type="radio" name="plan" value="${j}" ${j ? '' : 'checked'}><i></i><div><b>${p[0]}</b><small>${p[1]}</small></div><span>${fmt(p[2])}</span></label>`).join('')}
+    ${s.plans.map((p, j) => `<label class="opt${j ? '' : ' on'}" title="${PLAN_HELP[p[0]] || ''}"><input type="radio" name="plan" value="${j}" ${j ? '' : 'checked'}><i></i><div><b>${p[0]}</b><small>${p[1]}</small></div><span>${fmt(p[2])}</span></label>`).join('')}
     </fieldset>
     <div class="buy"><div><div class="t">Total</div><div class="p" data-price>${fmt(s.plans[0][2])}</div></div><button class="btn btn--p" type="button" data-add>Agregar al pedido</button></div></div>`;
   shown = s.plans[0][2];
@@ -95,9 +117,31 @@ search.addEventListener('input', () => { current = null; renderGrid(); });
 renderGrid();
 
 // ---------------------------------------------------------------- combos
+// Cajas de regalo: agrupan los combos por cuántas plataformas traen; al tocar una se abre y muestra los suyos.
+const BOXES = { 2: ['Combo Dúo', '#e6283e'], 3: ['Combo Triple', '#1fae5b'] };
+const boxOf = c => BOXES[c.items.length] ? c.items.length : 4;
+const groups = [...new Set(COMBOS.map(boxOf))].sort();
+$('#combo-boxes').innerHTML = groups.map(n => {
+  const list = COMBOS.filter(c => boxOf(c) === n), [name, color] = BOXES[n] || ['Combo Max', '#d9a21b'];
+  return `<button class="cbox" type="button" data-box="${n}" aria-expanded="false" aria-controls="combo-list" style="--box:${color}">
+    <span class="cbox__gift" aria-hidden="true"><i class="cbox__lid"></i><i class="cbox__body"></i></span>
+    <b>${name}</b><small>${n > 3 ? '4 o más' : n} plataformas · ${list.length} ${list.length === 1 ? 'combo' : 'combos'}</small>
+    <span class="cbox__from">desde ${fmt(Math.min(...list.map(c => c.price)))}</span></button>`;
+}).join('');
+$('#combo-boxes').addEventListener('click', e => {
+  const b = e.target.closest('[data-box]'); if (!b) return;
+  const open = b.getAttribute('aria-expanded') !== 'true';
+  document.querySelectorAll('#combo-boxes .cbox').forEach(x => x.setAttribute('aria-expanded', String(open && x === b)));
+  const cl = $('#combo-list'); cl.hidden = !open;
+  cl.querySelectorAll('.combo').forEach(c => { c.hidden = c.dataset.box !== b.dataset.box; });
+  if (!open) return;
+  cl.querySelectorAll('.combo:not([hidden])').forEach((c, i) => {
+    c.classList.toggle('pop', false); void c.offsetWidth; c.style.animationDelay = i * 80 + 'ms'; c.classList.toggle('pop', true); });
+  if (cl.getBoundingClientRect().top > innerHeight * .8) cl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 $('#combo-list').innerHTML = COMBOS.map(c => {
   const normal = c.items.reduce((a, [id, k]) => a + byId(id).plans[k][2], 0);
-  return `<div class="combo${c.best ? ' best' : ''}" style="--glow:${c.glow}"><span class="save">Ahorras ${fmt(normal - c.price)}</span>
+  return `<div class="combo${c.best ? ' best' : ''}" data-box="${boxOf(c)}" style="--glow:${c.glow}"><span class="save">Ahorras ${fmt(normal - c.price)}</span>
     <div class="stack">${c.items.map(([id]) => ico(id)).join('')}</div><h3>${c.name}</h3><p>${c.note}</p>
     <ul>${c.items.map(([id, k]) => `<li>${byId(id).name} · ${byId(id).plans[k][0].toLowerCase()} · ${byId(id).plans[k][1]}</li>`).join('')}</ul>
     <div class="pr"><b>${fmt(c.price)}</b><s>${fmt(normal)}</s></div>

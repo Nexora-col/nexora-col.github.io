@@ -29,7 +29,7 @@ function showUser(u) {
   guest.hidden = !!u; me.hidden = !u;
   document.querySelectorAll('[data-avatar]').forEach(a => { a.hidden = !u; a.textContent = u ? initial(u.name) : ''; });
   document.querySelectorAll('[data-acc-icon]').forEach(i => i.toggleAttribute('hidden', !!u));
-  document.querySelectorAll('[data-acc-label]').forEach(l => l.textContent = u ? u.name.split(' ')[0] : 'Iniciar sesión');
+  document.querySelectorAll('[data-acc-label]').forEach(l => l.textContent = u ? u.name.split(' ')[0] : 'Cuentas pronto');
   const ref = document.querySelector('#ref-code');
   if (u) {
     $('[data-avatar-big]').textContent = initial(u.name); $('[data-me-name]').textContent = u.name; $('[data-me-mail]').textContent = u.email;
