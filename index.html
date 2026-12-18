@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/nexora.css?v=2">
+<link rel="stylesheet" href="css/nexora.css?v=4">
 <!-- Temporada navideña: decoración con fotografía real (nieve + luces). Se quita borrando class="navidad" del <html> y este link. -->
 <link rel="stylesheet" href="css/navidad.css?v=26">
 <script>
@@ -57,9 +57,9 @@
 
 <header class="nav"><div class="wrap">
   <a class="logo" href="#top"><img src="assets/marca/nexora-icono.svg" alt="" aria-hidden="true" width="46" height="46">NEXORA</a>
-  <nav class="links" aria-label="Principal"><a href="#catalogo">Catálogo</a><a href="#combos">Combos</a><a href="#como">Cómo comprar</a><a href="#preguntas">Preguntas</a></nav>
+  <nav class="links" aria-label="Principal"><a href="#catalogo">Catálogo</a><a href="#combos">Combos</a><a href="#como">Cómo comprar</a><a href="#preguntas">Preguntas</a><a href="#nosotros">Nosotros</a></nav>
   <div class="navr">
-    <button class="nav-btn" type="button" data-open-acc aria-label="Cuentas próximamente" title="Las cuentas estarán disponibles pronto"><span class="avatar" data-avatar hidden></span><svg data-acc-icon viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="tx" data-acc-label>Cuentas próximamente</span></button>
+    <button class="nav-btn" type="button" data-proximo data-open-acc aria-label="Cuentas próximamente" title="Las cuentas estarán disponibles pronto"><span class="avatar" data-avatar hidden></span><svg data-acc-icon viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="tx" data-acc-label>Cuentas próximamente</span></button>
     <button class="nav-btn" type="button" data-open-cart aria-label="Tu pedido"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h2l1.6 8.2a1.5 1.5 0 0 0 1.5 1.2h6.3a1.5 1.5 0 0 0 1.5-1.1L17 7H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="16.8" r="1.2" fill="currentColor"/><circle cx="14.5" cy="16.8" r="1.2" fill="currentColor"/></svg><span class="tx">Tu pedido</span><span class="count is-zero" data-count>0</span></button>
     <a class="btn btn--p" href="https://wa.me/573154686292" data-wa target="_blank" rel="noopener">Pedir por WhatsApp</a>
   </div>
@@ -75,6 +75,7 @@
       <p class="lead l-normal">Netflix desde $7.500 al mes. Elige entre 28 plataformas, arma tu pedido y recibe el acceso en el mismo chat.</p>
       <p class="lead l-nav">Netflix desde $7.500 al mes. Arma tu plan de temporada, paga por Nequi y recibe el acceso en 15 minutos.</p>
       <div class="row"><a class="btn btn--p" href="#catalogo">Ver el catálogo</a><a class="btn btn--g" href="https://wa.me/573154686292" data-wa target="_blank" rel="noopener">Pedir por WhatsApp</a></div>
+      <p class="cmp">Netflix oficial, plan Básico: <s>$18.900</s> al mes · con NEXORA, desde <b>$7.500</b></p>
       <p class="nv-aviso">🎄 <span data-nv-dias>Pide a tiempo para Navidad</span></p>
       <div class="trust"><div><b>28</b>plataformas</div><div><b>$7.500</b>desde</div><div><b>15 min</b>entrega</div></div>
     </div>
@@ -84,7 +85,7 @@
   <section class="wrap" aria-label="Por qué NEXORA"><div class="strip">
     <div><i aria-hidden="true">⚡</i><p style="margin:0"><b>Entrega en 15 min</b><span>De 8 a.m. a 10 p.m.</span></p></div>
     <div><i aria-hidden="true">🛡️</i><p style="margin:0"><b>Garantía todo el plan</b><span>Si falla, te la reponemos gratis</span></p></div>
-    <div><i aria-hidden="true">💜</i><p style="margin:0"><b>Pago por Nequi</b><span>Pagas cuando confirmamos</span></p></div>
+    <div><i aria-hidden="true">💜</i><p style="margin:0"><b>Pago por Nequi</b><span>Primero confirmamos, luego pagas</span></p></div>
     <div><i aria-hidden="true">💬</i><p style="margin:0"><b>Atención por WhatsApp</b><span>Te responde una persona</span></p></div>
   </div></section>
 
@@ -115,7 +116,7 @@
   </div></section>
 
   <section class="sec wrap" aria-labelledby="cuenta-h2"><div class="two">
-    <div class="panel"><h2 class="h2" id="cuenta-h2" style="margin:0">Tus suscripciones, en tu cuenta <span class="soon">Próximamente</span></h2><p style="margin:0;color:#c9d0db">Muy pronto podrás ver qué tienes activo, cuántos días te quedan y renovar con un toque. Hoy puedes pedir sin cuenta.</p>
+    <div class="panel" data-proximo><h2 class="h2" id="cuenta-h2" style="margin:0">Tus suscripciones, en tu cuenta <span class="soon">Próximamente</span></h2><p style="margin:0;color:#c9d0db">Muy pronto podrás ver qué tienes activo, cuántos días te quedan y renovar con un toque. Hoy puedes pedir sin cuenta.</p>
       <div class="subx-list" id="subs-demo" aria-hidden="true"></div>
       <button class="btn btn--g" type="button" disabled title="Disponible próximamente">Crear mi cuenta · pronto</button></div>
     <div class="panel" id="app"><h2 class="h2" style="margin:0">Instálala como una app</h2><p style="margin:0;color:#c9d0db">Agrega NEXORA a la pantalla de inicio de tu celular y entra con un toque.</p>
@@ -123,7 +124,13 @@
       <p class="install-tip" id="install-tip" hidden></p></div>
   </div></section>
 
-  <section class="sec wrap" aria-labelledby="ref-h"><div class="ref"><div><h3 id="ref-h">Trae a un amigo y ganan los dos <span class="soon">Próximamente</span></h3><p>Muy pronto: comparte tu código y, cuando tu amigo haga su primer pedido, los dos reciben $1.000 de descuento en la próxima compra.</p></div><button class="code" type="button" id="ref-code" disabled title="Disponible próximamente">Código disponible pronto</button></div></section>
+  <section class="sec wrap" aria-labelledby="ref-h" data-proximo><div class="ref"><div><h3 id="ref-h">Trae a un amigo y ganan los dos <span class="soon">Próximamente</span></h3><p>Muy pronto: comparte tu código y, cuando tu amigo haga su primer pedido, los dos reciben $1.000 de descuento en la próxima compra.</p></div><button class="code" type="button" id="ref-code" disabled title="Disponible próximamente">Código disponible pronto</button></div></section>
+
+  <section class="sec wrap" id="nosotros" aria-labelledby="nos-h"><div class="panel nos">
+    <h2 class="h2" id="nos-h" style="margin:0">Quiénes somos</h2>
+    <p>NEXORA es una tienda colombiana de suscripciones digitales. Te atiende una persona por WhatsApp, de 8 a.m. a 10 p.m., no un bot.</p>
+    <ul class="checks"><li>Pagas solo después de que confirmamos tu pedido en el chat.</li><li>Si tu acceso falla durante el plan, te lo reponemos; si no podemos, te devolvemos el dinero.</li><li><span>Las reglas están escritas en nuestros <a href="terminos/">términos y privacidad</a>.</span></li></ul>
+  </div></section>
 
   <section class="sec wrap" id="preguntas" aria-labelledby="faq-h">
     <div class="nv-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -132,16 +139,17 @@
       <details><summary>¿Qué diferencia hay entre pantalla y cuenta completa?</summary><p>Una pantalla es un perfil para ti dentro de una cuenta compartida. La cuenta completa es solo tuya y usas todos sus perfiles.</p></details>
       <details><summary>¿Qué significa genérica y original?</summary><p>Original es un perfil en una cuenta que se renueva cada mes. Genérica es la opción más económica: los datos de acceso pueden cambiar durante el plazo y te enviamos los nuevos.</p></details>
       <details><summary>¿Qué pasa si una pantalla deja de funcionar?</summary><p>Escríbenos por WhatsApp dentro del plazo de tu plan y te la reponemos gratis. Si no podemos entregarte, te devolvemos el dinero.</p></details>
-      <details><summary>¿Cuánto tarda la entrega?</summary><p>Unos 15 minutos desde que pagas, de 8 a.m. a 10 p.m. Fuera de ese horario te entregamos appena abramos.</p></details>
-      <details><summary>¿Cómo pago?</summary><p>Por Nequi, al número 302 855 7124. Lo ves al enviar tu pedido y también va en tu mensaje de WhatsApp. Pagas solo después de que confirmamos el pedido en el chat.</p></details>
-      <details><summary>¿Cómo funciona el código de referido?</summary><p>Crea tu cuenta y copia tu código. Tu amigo lo escribe en su pedido; cuando haga su primera compra, los dos reciben $1.000 de descuento en la siguiente.</p></details>
+      <details><summary>¿Cuánto tarda la entrega?</summary><p>Unos 15 minutos desde que pagas, de 8 a.m. a 10 p.m. Fuera de ese horario te entregamos apenas abramos.</p></details>
+      <details><summary>¿Cómo pago?</summary><p>Por Nequi, al número 302 855 7124. Lo ves al enviar tu pedido y también va en tu mensaje de WhatsApp. Primero confirmamos tu pedido en el chat y después pagas.</p></details>
+      <details data-proximo><summary>¿Cómo funciona el código de referido?</summary><p>Crea tu cuenta y copia tu código. Tu amigo lo escribe en su pedido; cuando haga su primera compra, los dos reciben $1.000 de descuento en la siguiente.</p></details>
     </div>
   </section>
 </main>
 
 <footer class="foot"><div class="wrap">
   <div><a class="logo" href="#top" style="margin-bottom:12px"><img src="assets/marca/nexora-icono.svg" alt="" aria-hidden="true" width="40" height="40">NEXORA</a><p style="margin:0;max-width:30em">Suscripciones de streaming, música, diseño e IA en Colombia, con pago por Nequi y entrega por WhatsApp.</p></div>
-  <div><b>Tienda</b><a href="#catalogo">Catálogo</a><a href="#combos">Combos</a><a href="#preguntas">Preguntas</a><a href="#app">Instalar la app</a><a href="vendedor/">Vende con NEXORA y gana comisión</a></div>
+  <div><b>Tienda</b><a href="#catalogo">Catálogo</a><a href="#combos">Combos</a><a href="#preguntas">Preguntas</a><a href="#app">Instalar la app</a><a href="vendedor/">Vende con NEXORA y gana comisión</a><a href="terminos/">Términos y privacidad</a></div>
+  <div><b>Populares</b><a href="plataformas/netflix/">Netflix</a><a href="plataformas/disney/">Disney+</a><a href="plataformas/hbo/">HBO Max</a><a href="plataformas/spotify/">Spotify</a><a href="plataformas/chatgpt/">ChatGPT Plus</a></div>
   <div><b>Contacto</b><a href="https://wa.me/573154686292" target="_blank" rel="noopener">WhatsApp 315 468 6292</a><span>Atención de 8 a.m. a 10 p.m.</span></div>
   <p class="nv-feliz">🎄 ¡Feliz Navidad de parte del equipo NEXORA!</p>
   <p class="legal">© 2026 NEXORA. Los nombres y logos de cada plataforma son marcas de sus dueños; NEXORA no está afiliada a ellas.</p>
@@ -198,7 +206,7 @@
   </div>
 </dialog>
 
-<script type="module" src="js/app.js?v=3"></script>
+<script type="module" src="js/app.js?v=4"></script>
 <script type="module" src="js/auth.js"></script>
 <script>
   // Extras de temporada: cuenta regresiva + aparición suave al hacer scroll

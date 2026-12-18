@@ -10,6 +10,9 @@ const $ = s => document.querySelector(s);
 const byId = id => SERVICES.find(s => s.id === id);
 const CATS = { streaming: 'Películas y series', tv: 'TV y fútbol', musica: 'Música', trabajo: 'Diseño y oficina', aprende: 'IA e idiomas', juegos: 'Juegos' };
 const minPrice = s => Math.min(...s.plans.map(p => p[2]));
+// Precio oficial mensual en Colombia, para mostrar el ahorro. Solo datos verificados; revisarlos cuando la plataforma suba precios.
+// Netflix Básico $18.900 (página de precios de Netflix, citada por Valora Analitik y Selectra, abr. 2026).
+const OFFICIAL = { netflix: [18900, 'plan Básico'] };
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const PLAN_HELP = {
   'Pantalla genérica': 'Acceso compartido, la opción más económica. Los datos pueden cambiar durante el plazo y te avisamos.',
@@ -83,7 +86,7 @@ function select(s, user = true) {
   grid.querySelectorAll('.card').forEach(c => { const on = c.dataset.id === s.id; c.setAttribute('aria-selected', on); c.classList.toggle('on', on); });
   det.style.setProperty('--glow', s.brand);
   det.innerHTML = `<div class="det__top"><span class="halo"></span>${ico(s.id)}</div><div class="det__in">
-    <div><p class="cat">${CATS[s.cat]}</p><h3>${s.name}</h3></div><p>${s.note}</p>
+    <div><p class="cat">${CATS[s.cat]}</p><h3>${s.name}</h3></div><p>${s.note}</p>${OFFICIAL[s.id] && OFFICIAL[s.id][0] > minPrice(s) ? `<p class="cmp">${s.name} oficial, ${OFFICIAL[s.id][1]}: <s>${fmt(OFFICIAL[s.id][0])}</s> al mes · aquí desde <b>${fmt(minPrice(s))}</b> (ahorras ${Math.round((1 - minPrice(s) / OFFICIAL[s.id][0]) * 100)} %)</p>` : ''}
     <fieldset style="border:0;margin:0;padding:0;display:grid;gap:10px"><legend class="sr">Plan de ${s.name}</legend>
     ${s.plans.map((p, j) => `<label class="opt${j ? '' : ' on'}" title="${PLAN_HELP[p[0]] || ''}"><input type="radio" name="plan" value="${j}" ${j ? '' : 'checked'}><i></i><div><b>${p[0]}</b><small>${p[1]}</small></div><span>${fmt(p[2])}</span></label>`).join('')}
     </fieldset>
@@ -114,7 +117,12 @@ det.addEventListener('click', e => {
 });
 tabs.forEach(t => t.addEventListener('click', () => { cat = t.dataset.cat; search.value = ''; current = null; renderGrid(); }));
 search.addEventListener('input', () => { current = null; renderGrid(); });
+// enlace desde la página de una plataforma (?p=netflix): abre esa plataforma en el catálogo
+{ const s0 = byId(new URLSearchParams(location.search).get('p')); if (s0) { cat = s0.cat; current = s0; } }
 renderGrid();
+// la comparación del inicio usa el precio de hoy de la base de datos
+{ const nf = byId('netflix'), el = document.querySelector('.hero .cmp');
+  if (el) { if (nf && minPrice(nf) < OFFICIAL.netflix[0]) el.querySelector('b').textContent = fmt(minPrice(nf)); else el.remove(); } }
 
 // ---------------------------------------------------------------- combos
 // Cajas de regalo: agrupan los combos por cuántas plataformas traen; al tocar una se abre y muestra los suyos.

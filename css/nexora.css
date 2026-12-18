@@ -217,7 +217,7 @@ a{color:inherit;text-decoration:none}button{font:inherit}
 .faq p{margin:0 0 20px;color:#c9d0db;line-height:1.6}
 /* footer */
 .foot{border-top:1px solid var(--line);padding:48px 0 110px;color:var(--muted);font-size:14px}
-.foot .wrap{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:32px}.foot b{color:var(--ink);display:block;margin-bottom:10px}.foot a{display:block;padding:4px 0}.foot a:hover{color:var(--ink)}
+.foot .wrap{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px}.foot b{color:var(--ink);display:block;margin-bottom:10px}.foot a{display:block;padding:4px 0}.foot a:hover{color:var(--ink)}
 .foot .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;font-size:12px}
 /* cajones */
 dialog.drawer{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(460px,100vw);padding:0;border:0;border-left:1px solid var(--line2);background:rgb(10 12 18/.97);color:var(--ink);display:none;backdrop-filter:blur(16px);font-family:"Plus Jakarta Sans",system-ui,sans-serif}
@@ -291,3 +291,10 @@ dialog.welcome::backdrop{background:rgb(0 0 0/.6);backdrop-filter:blur(4px)}
 .wl-nq button{margin-top:6px;height:38px;padding:0 16px;border-radius:99px;border:1px solid var(--line2);background:none;color:var(--ink);font:600 14px "Plus Jakarta Sans",system-ui;cursor:pointer}
 .welcome .btn{width:100%}
 @media (prefers-reduced-motion:reduce){dialog.welcome[open]{animation:none}}
+/* Funciones que aún no están listas (cuentas, referidos): se esconden hasta activarlas; quitar data-proximo para mostrarlas. */
+[data-proximo]{display:none!important}
+.two:has(> [data-proximo]){grid-template-columns:1fr}
+/* Comparación con el precio oficial */
+.cmp{margin:16px 0 0;font-size:15px;color:#c9d0db}.cmp s{color:var(--muted)}.cmp b{color:#fff}
+.det .cmp{margin:0;padding:10px 12px;border-radius:12px;background:rgb(43 212 122/.1);border:1px solid rgb(43 212 122/.35);font-size:14px}
+.nos{display:grid;gap:14px}.nos p{margin:0;color:#c9d0db}.nos a{text-decoration:underline}
