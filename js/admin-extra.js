@@ -285,34 +285,44 @@ export async function catalogAdmin(db) {
 }
 
 
-// Suscripciones: muestra planes activos con días restantes
+// Suscripciones: muestra órdenes confirmadas con días restantes
 export async function suscripciones(db) {
   const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
-  const [pl, pr] = await Promise.all([
-    db.from('plans').select('id,product_id,name,duration,days,price,active,created_at').order('id', { ascending: false }),
+  const [pl, pr, orders] = await Promise.all([
+    db.from('plans').select('id,product_id,name,duration,days,price,active').order('id', { ascending: false }),
     db.from('products').select('id,name').order('name'),
+    db.from('orders').select('id,code,customer_name,customer_phone,status,total,order_items(qty,name,plan,line_total)').eq('status', 'confirmado').order('created_at', { ascending: false }),
   ]);
-  if (pl.error || pr.error) { v.innerHTML = `<p class="empty2">${esc(why(pl.error || pr.error))}</p>`; return; }
+  if (pl.error || pr.error || orders.error) { v.innerHTML = `<p class="empty2">${esc(why(pl.error || pr.error || orders.error))}</p>`; return; }
   const products = new Map(pr.data.map(p => [p.id, p.name]));
-  const items = pl.data.filter(x => x.active).map(p => {
-    const prodName = products.get(p.product_id) || 'Producto';
-    const dTotal = planDays(p.duration);
-    // Usamos la fecha de creación real del plan
-    const creado = new Date(p.created_at);
-    const ahora = new Date();
-    // Calcula los días que faltan para que venza el plan (días totales desde la creación)
-    const diffDias = Math.round((creado.getTime() + dTotal * 86400000 - ahora.getTime()) / 86400000);
-    const restan = diffDias > 0 ? 'le quedan ' + diffDias + ' días' : 'vence en ' + (-diffDias) + ' días';
+  const planDaysMap = new Map();
+  pl.data.forEach(p => { planDaysMap.set(p.name, planDays(p.duration)); });
+  const items = orders.data.map(o => {
+    const customer = o.customer_name || (o.customer_phone ? 'Tel: ' + o.customer_phone.substring(o.customer_phone.length - 4) : '—');
+    let planName = '—';
+    let totalDays = 0;
+    let restan = '—';
+    if (o.order_items && o.order_items.length > 0) {
+      const firstItem = o.order_items[0];
+      planName = firstItem.name || '—';
+      const pDays = planDaysMap.get(planName) || 30;
+      const creado = new Date(o.created_at);
+      const ahora = new Date();
+      const diffDias = Math.round((creado.getTime() + pDays * 86400000 - ahora.getTime()) / 86400000);
+      restan = diffDias > 0 ? 'le quedan ' + diffDias + ' días' : 'vence en ' + (-diffDias) + ' días';
+      totalDays = pDays;
+    }
     return `<article class="item" style="border-color:rgba(255,255,255,.12);background:rgb(255 255 255/.03)">
-      <div class="hd"><b>${esc(p.name)}</b>${pill(p.status)}</div>
+      <div class="hd"><b>${esc(planName)}</b></div>
       <ul style="margin:0;padding-left:18px;font-size:13px">
-        <li>${prodName} · ${p.duration}</li>
-        <li>${dTotal} días total</li>
+        <li>${customer}</li>
+        <li>${planName}</li>
+        <li>${totalDays} días total</li>
         <li>${restan}</li>
       </ul>
       <p class="acc-msg" data-msg role="status"></p></article>`;
-  }).join('') || '<p class="empty2">No hay planes activos.</p>';
+  }).join('') || '<p class="empty2">No hay suscripciones activas confirmadas.</p>';
   v.innerHTML = `<section class="card2"><h2>Suscripciones activas</h2>
-    <p class="hint">Planes vigentes con su tiempo restante calculado desde la fecha de creación.</p>
+    <p class="hint">Órdens confirmadas con su tiempo restante calculado desde la fecha del pedido.</p>
     <div class="list">${items}</div></section>`;
 }
