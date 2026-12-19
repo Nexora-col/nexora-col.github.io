@@ -291,7 +291,7 @@ export async function suscripciones(db) {
   const [pl, pr, orders] = await Promise.all([
     db.from('plans').select('id,product_id,name,duration,days,price,active').order('id', { ascending: false }),
     db.from('products').select('id,name').order('name'),
-    db.from('orders').select('id,code,customer_name,customer_phone,status,total,order_items(qty,name,plan,line_total)').eq('status', 'confirmado').order('created_at', { ascending: false }),
+    db.from('orders').select('id,code,customer_name,customer_phone,status,total,created_at,order_items(qty,name,plan,line_total)').eq('status', 'confirmado').order('created_at', { ascending: false }),
   ]);
   if (pl.error || pr.error || orders.error) { v.innerHTML = `<p class="empty2">${esc(why(pl.error || pr.error || orders.error))}</p>`; return; }
   const products = new Map(pr.data.map(p => [p.id, p.name]));
