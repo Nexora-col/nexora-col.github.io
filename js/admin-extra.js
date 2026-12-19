@@ -176,7 +176,6 @@ export async function commissions(db) {
 }
 
 // ================================================================ retiros
-let pfilter = 'abiertos';
 export async function payouts(db) {
   const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
   const [p, c, s] = await Promise.all([
@@ -283,4 +282,37 @@ export async function catalogAdmin(db) {
     const price = int(f, 'price'); if (!price) return fail(f, new Error('Escribe un precio válido.'));
     lock(f, true); const { error } = await db.from('combos').update({ price, active: f.active.checked }).eq('id', f.dataset.combo);
     lock(f, false); error ? fail(f, error) : (ok(f, 'Guardado ✓'), setTimeout(() => catalogAdmin(db), 700)); }));
+}
+
+
+// Suscripciones: muestra planes activos con días restantes
+export async function suscripciones(db) {
+  const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
+  const [pl, pr] = await Promise.all([
+    db.from('plans').select('id,product_id,name,duration,days,price,active,created_at').order('id', { ascending: false }),
+    db.from('products').select('id,name').order('name'),
+  ]);
+  if (pl.error || pr.error) { v.innerHTML = `<p class="empty2">${esc(why(pl.error || pr.error))}</p>`; return; }
+  const products = new Map(pr.data.map(p => [p.id, p.name]));
+  const items = pl.data.filter(x => x.active).map(p => {
+    const prodName = products.get(p.product_id) || 'Producto';
+    const dTotal = planDays(p.duration);
+    // Usamos la fecha de creación real del plan
+    const creado = new Date(p.created_at);
+    const ahora = new Date();
+    // Calcula los días que faltan para que venza el plan (días totales desde la creación)
+    const diffDias = Math.round((creado.getTime() + dTotal * 86400000 - ahora.getTime()) / 86400000);
+    const restan = diffDias > 0 ? 'le quedan ' + diffDias + ' días' : 'vence en ' + (-diffDias) + ' días';
+    return `<article class="item" style="border-color:rgba(255,255,255,.12);background:rgb(255 255 255/.03)">
+      <div class="hd"><b>${esc(p.name)}</b>${pill(p.status)}</div>
+      <ul style="margin:0;padding-left:18px;font-size:13px">
+        <li>${prodName} · ${p.duration}</li>
+        <li>${dTotal} días total</li>
+        <li>${restan}</li>
+      </ul>
+      <p class="acc-msg" data-msg role="status"></p></article>`;
+  }).join('') || '<p class="empty2">No hay planes activos.</p>';
+  v.innerHTML = `<section class="card2"><h2>Suscripciones activas</h2>
+    <p class="hint">Planes vigentes con su tiempo restante calculado desde la fecha de creación.</p>
+    <div class="list">${items}</div></section>`;
 }

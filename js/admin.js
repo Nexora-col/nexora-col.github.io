@@ -1,9 +1,9 @@
 // NEXORA · panel del administrador: resumen, vendedores, pedidos, comisiones, retiros y catálogo.
 import { gate, esc, fmt, fecha, pill, METHOD, why } from './panel.js';
-import { summary, commissions, payouts, catalogAdmin } from './admin-extra.js';
+import { summary, commissions, payouts, catalogAdmin, suscripciones, planDays } from './admin-extra.js';
 
 const app = document.getElementById('app');
-const TABS = [['resumen', 'Resumen'], ['vendedores', 'Vendedores'], ['pedidos', 'Pedidos'], ['comisiones', 'Comisiones'], ['retiros', 'Retiros'], ['catalogo', 'Catálogo']];
+const TABS = [['resumen', 'Resumen'], ['vendedores', 'Vendedores'], ['pedidos', 'Pedidos'], ['comisiones', 'Comisiones'], ['retiros', 'Retiros'], ['catalogo', 'Catálogo'], ['suscripciones', 'Suscripciones']];
 
 start().catch(e => { console.error(e); app.innerHTML = `<div class="card2"><h2>No pudimos cargar el panel</h2><p class="pn-sub">${esc(why(e))}</p></div>`; });
 
@@ -17,7 +17,7 @@ async function start() {
   app.innerHTML = `<div><h1 class="pn-h">Administración</h1></div>
     <div class="pn-tabs" role="tablist">${TABS.map(([k, v], i) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${i === 0}">${v}</button>`).join('')}</div>
     <div id="view"></div>`;
-  const views = { resumen: summary, vendedores: sellers, pedidos: orders, comisiones: commissions, retiros: payouts, catalogo: catalogAdmin };
+  const views = { resumen: summary, vendedores: sellers, pedidos: orders, comisiones: commissions, retiros: payouts, catalogo: catalogAdmin, suscripciones: suscripciones };
   app.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('click', () => {
     app.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', String(x === t)));
     views[t.dataset.tab](db);
