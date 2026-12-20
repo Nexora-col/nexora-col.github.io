@@ -289,9 +289,9 @@ export async function catalogAdmin(db) {
 // con los días reales que le quedan, calculados desde que se confirmó el pago y
 // actualizados solos cada 30s mientras esta vista está abierta.
 let susFilter = 'todas', susQ = '', susTimer = null;
-// verde: más de 7 días · amarillo: 4 a 7 · rojo: 3 o menos · rojo fuerte: vencida
+// verde: más de 15 días · amarillo: 4 a 15 · rojo: 3 o menos · rojo fuerte: vencida
 const SUS_CLASS = { vencido: 'st-cancelado', urgente: 'st-cancelado', pronto: 'st-pendiente', vigente: 'st-activo' };
-const susEstado = left => left < 0 ? 'vencido' : left <= 3 ? 'urgente' : left <= 7 ? 'pronto' : 'vigente';
+const susEstado = left => left < 0 ? 'vencido' : left <= 3 ? 'urgente' : left <= 15 ? 'pronto' : 'vigente';
 const susLabel = left => left < 0 ? `Venció hace ${-left} día${-left === 1 ? '' : 's'}`
   : left === 0 ? 'Vence hoy' : `Quedan ${left} día${left === 1 ? '' : 's'}`;
 const susPct = (left, total) => Math.max(0, Math.min(100, Math.round(left / total * 100)));
@@ -333,7 +333,7 @@ export async function suscripciones(db) {
   const chip = (k, l, n) => `<button type="button" data-sf="${k}" aria-pressed="${k === susFilter}">${l}<span>${n}</span></button>`;
   v.innerHTML = `<section class="card2"><h2>Suscripciones activas</h2>
     <p class="hint">Cada cuenta vendida con pedido confirmado: plataforma, plan y días reales que le quedan, contados desde que se confirmó el pago.</p>
-    <div class="chips" role="group" aria-label="Filtrar">${chip('vencido', 'Vencidas', counts.vencido)}${chip('urgente', 'Urgentes (≤3 días)', counts.urgente)}${chip('pronto', 'Por vencer (4–7 días)', counts.pronto)}${chip('vigente', 'Vigentes', counts.vigente)}${chip('todas', 'Todas', rows.length)}</div>
+    <div class="chips" role="group" aria-label="Filtrar">${chip('vencido', 'Vencidas', counts.vencido)}${chip('urgente', 'Urgentes (≤3 días)', counts.urgente)}${chip('pronto', 'Por vencer (4–15 días)', counts.pronto)}${chip('vigente', 'Vigentes', counts.vigente)}${chip('todas', 'Todas', rows.length)}</div>
     <div class="field"><label class="sr" for="susq">Buscar</label><input id="susq" type="search" placeholder="Buscar por pedido, cliente o plataforma" value="${esc(susQ)}" autocomplete="off"></div>
     <div class="list">${list.length ? list.map(r => `<article class="item sus sus-${susEstado(r.left)}" data-end="${r.end.toISOString()}" data-total="${r.totalDays}">
         <div class="hd"><b>${esc(r.platform)}</b><span class="status ${SUS_CLASS[susEstado(r.left)]}" data-countdown>${esc(susLabel(r.left))}</span></div>
