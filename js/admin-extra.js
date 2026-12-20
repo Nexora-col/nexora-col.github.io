@@ -434,7 +434,7 @@ export async function distributors(db) {
   const [s, w, st] = await Promise.all([
     db.from('sellers').select('id,code,status,full_name,phone,city,country,admin_note,created_at,approved_at,profiles(email)').order('created_at', { ascending: false }),
     db.from('wallet_moves').select('seller_id,amount,kind,reference,note,created_at').order('created_at', { ascending: false }),
-    db.from('settings').select('key,value').in('key', ['descuento_distribuidor', 'tasa_usd', 'recargo_paypal', 'paypal_link']),
+    db.from('settings').select('key,value').in('key', ['descuento_distribuidor', 'tasa_usd', 'recargo_paypal', 'paypal_link', 'bono_pct', 'bono_min_cop', 'bono_min_usd']),
   ]);
   const cfg = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
   const tasa = +cfg.tasa_usd || 3100, rec = +cfg.recargo_paypal || 0;
@@ -450,13 +450,16 @@ export async function distributors(db) {
   const totalBal = Object.values(bal).reduce((a, x) => a + x, 0);
   const acts = { pendiente: [['activo', 'Aprobar', 'btn--ok'], ['rechazado', 'Rechazar', 'btn--no']], activo: [['suspendido', 'Suspender', 'btn--no']],
     suspendido: [['activo', 'Reactivar', 'btn--ok'], ['rechazado', 'Dar de baja', 'btn--no']], rechazado: [['activo', 'Aprobar de todas formas', 'btn--g']] };
-  const KIND = { recarga: 'Recarga', compra: 'Compra', reembolso: 'Devolución', ajuste: 'Ajuste' };
+  const KIND = { recarga: 'Recarga', compra: 'Compra', reembolso: 'Devolución', ajuste: 'Ajuste', bono: 'Bono' };
   v.innerHTML = `<form class="card2" id="dset" novalidate><h2>Distribuidores</h2>
       <p class="hint">Saldo total que tienen cargado (plata que ya recibiste y aún no han gastado): <b>${fmt(totalBal)}</b>.</p>
       <div class="grid2"><div class="field"><label for="d-disc">Descuento sobre el precio de tienda ($)</label><input id="d-disc" name="disc" inputmode="numeric" value="${esc(cfg.descuento_distribuidor ?? 1000)}"></div>
         <div class="field"><label for="d-pp">Tu link de PayPal (para distribuidores de otros países)</label><input id="d-pp" name="pp" maxlength="200" placeholder="https://paypal.me/tuusuario" value="${esc(cfg.paypal_link || '')}"></div>
         <div class="field"><label for="d-tasa">Pesos por dólar que te llegan (tasa)</label><input id="d-tasa" name="tasa" inputmode="numeric" value="${tasa}"></div>
-        <div class="field"><label for="d-rec">Recargo por comisión de PayPal (%)</label><input id="d-rec" name="rec" inputmode="decimal" value="${rec}"></div></div>
+        <div class="field"><label for="d-rec">Recargo por comisión de PayPal (%)</label><input id="d-rec" name="rec" inputmode="decimal" value="${rec}"></div>
+        <div class="field"><label for="d-bp">Bono por recarga grande (%, 0 = sin bono)</label><input id="d-bp" name="bp" inputmode="decimal" value="${cfg.bono_pct ?? 5}"></div>
+        <div class="field"><label for="d-bm">Recarga mínima para el bono: Colombia ($) / afuera (US$)</label>
+          <div class="row2"><input id="d-bm" name="bm" inputmode="numeric" value="${cfg.bono_min_cop ?? 100000}" style="flex:1;min-width:0"><input name="bu" aria-label="Mínimo en dólares" inputmode="decimal" value="${cfg.bono_min_usd ?? 50}" style="width:90px"></div></div></div>
       <p class="hint">El precio de distribuidor nunca baja del costo que pusiste en Catálogo. Fuera de Colombia los precios se muestran en dólares: precio ÷ tasa + recargo. Ej: una Netflix de ${fmt(6500)} se ve como ${usd(6500)}. Pon la tasa un poco por debajo del dólar del día para cubrirte de la conversión de PayPal.</p>
       <p class="acc-msg" data-msg role="status"></p><button class="btn btn--g" type="submit">Guardar ajustes</button></form>
     <div class="chips" role="group" aria-label="Filtrar">${['pendiente', 'activo', 'suspendido', 'rechazado', 'todos'].map(f => `<button type="button" data-df="${f}" aria-pressed="${f === dfilter}">${f === 'todos' ? 'Todos' : pill(f).replace(/<[^>]+>/g, '')}<span>${n(f)}</span></button>`).join('')}</div>
@@ -484,9 +487,11 @@ export async function distributors(db) {
   ds.addEventListener('submit', async e => { e.preventDefault();
     const d = parseInt(String(ds.disc.value).replace(/\D/g, ''), 10), t = parseInt(String(ds.tasa.value).replace(/\D/g, ''), 10);
     const r = parseFloat(String(ds.rec.value).replace(',', '.')), pp = ds.pp.value.trim();
+    const bp = parseFloat(String(ds.bp.value).replace(',', '.')), bm = parseInt(String(ds.bm.value).replace(/\D/g, ''), 10), bu = parseFloat(String(ds.bu.value).replace(',', '.'));
+    if (!(bp >= 0 && bp <= 30) || !(bm >= 0) || !(bu >= 0)) return fail(ds, new Error('Revisa el bono (0 a 30 %) y los mínimos.'));
     if (!(d >= 0) || !(t >= 1000) || !(r >= 0 && r <= 30)) return fail(ds, new Error('Revisa los números (tasa en pesos, recargo de 0 a 30 %).'));
     if (pp && !/^https:\/\/(www\.)?paypal\.(me|com)\//i.test(pp)) return fail(ds, new Error('El link de PayPal debe empezar por https://paypal.me/ o https://www.paypal.com/'));
-    const { error } = await db.from('settings').upsert([{ key: 'descuento_distribuidor', value: d }, { key: 'tasa_usd', value: t }, { key: 'recargo_paypal', value: r }, { key: 'paypal_link', value: pp }]);
+    const { error } = await db.from('settings').upsert([{ key: 'descuento_distribuidor', value: d }, { key: 'tasa_usd', value: t }, { key: 'recargo_paypal', value: r }, { key: 'paypal_link', value: pp }, { key: 'bono_pct', value: bp }, { key: 'bono_min_cop', value: bm }, { key: 'bono_min_usd', value: bu }]);
     error ? fail(ds, error) : (ok(ds, 'Guardado ✓'), setTimeout(() => distributors(db), 700)); });
   v.querySelectorAll('[data-sid]').forEach(el => {
     const id = el.dataset.sid;
@@ -504,7 +509,9 @@ export async function distributors(db) {
       const kind = b.dataset.w, name = el.querySelector('.hd b').textContent;
       if (kind === 'recarga' && ref.length < 3) return fail(el, new Error(`Escribe la referencia del comprobante de ${isUsd ? 'PayPal' : 'Nequi'}.`));
       const shown = isUsd ? `US$${ai.value} (${fmt(amt)})` : fmt(amt);
-      if (!confirm(kind === 'recarga' ? `¿Cargar ${shown} al saldo de ${name}? Hazlo solo si ya viste la plata en tu ${isUsd ? 'PayPal' : 'Nequi'}.` : `¿Descontar ${shown} del saldo de ${name}?`)) return;
+      const bp = +cfg.bono_pct || 0, bmin = isUsd ? usdToCop(+cfg.bono_min_usd || 50) : +cfg.bono_min_cop || 100000;
+      const bonoTxt = kind === 'recarga' && bp && amt >= bmin - 1 ? ` Se le suma el bono del ${bp}% (${fmt(Math.round(amt * bp / 100))}).` : '';
+      if (!confirm(kind === 'recarga' ? `¿Cargar ${shown} al saldo de ${name}?${bonoTxt} Hazlo solo si ya viste la plata en tu ${isUsd ? 'PayPal' : 'Nequi'}.` : `¿Descontar ${shown} del saldo de ${name}?`)) return;
       lock(el, true);
       const { error } = await db.rpc('admin_wallet', { p_seller: id, p_amount: kind === 'recarga' ? amt : -amt, p_kind: kind, p_reference: ref, p_note: kind === 'ajuste' ? 'Descuento manual' : isUsd ? `PayPal US$${ai.value}` : '' });
       error ? (lock(el, false), fail(el, error)) : distributors(db); }));

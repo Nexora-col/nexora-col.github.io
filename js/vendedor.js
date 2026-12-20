@@ -133,14 +133,19 @@ function wireCopy() {
   }));
 }
 
-const KIND = { recarga: 'Recarga', compra: 'Compra', reembolso: 'Devolución', ajuste: 'Ajuste' };
+const KIND = { recarga: 'Recarga', compra: 'Compra', reembolso: 'Devolución', ajuste: 'Ajuste', bono: 'Bono 🎁' };
 
 function active(db, d, prices) {
   const s = d.seller;
   const byProduct = prices.reduce((m, x) => ((m[x.product] ||= []).push(x), m), {});
   const opts = Object.entries(byProduct).map(([p, xs]) => `<optgroup label="${esc(p)}">${xs.map(x =>
     `<option value="${x.plan_id}">${esc(p)} · ${esc(x.plan)} · ${esc(x.duration)} — ${money(x.price)}</option>`).join('')}</optgroup>`).join('');
-  const recargaTxt = amt => `Hola NEXORA, soy ${s.full_name} (distribuidor ${s.code}). Te envié ${amt ? (intl ? 'US$' + amt : fmt(amt)) : 'una recarga'} por ${intl ? 'PayPal' : 'Nequi'} para mi saldo. Adjunto el comprobante.`;
+  const bono = d.bono || {}, bPct = +bono.pct || 0, bMin = intl ? +bono.min_usd || 50 : +bono.min_cop || 100000;
+  const showAmt = n => intl ? 'US$' + n : fmt(n);
+  const SUG = intl ? [10, 20, 50] : [20000, 50000, 100000];
+  const quick = `<div class="chips" role="group" aria-label="Recargas sugeridas">${SUG.map(n => `<button type="button" data-sug="${n}">${showAmt(n)}${bPct && n >= bMin ? ` <span>+${bPct}%</span>` : ''}</button>`).join('')}</div>
+    ${bPct ? `<p class="hint">🎁 Recarga ${showAmt(bMin)} o más y te regalamos <b>${bPct}% extra</b> de saldo.</p>` : ''}`;
+  const recargaTxt = amt => `Hola NEXORA, soy ${s.full_name} (distribuidor ${s.code}). Te envié ${amt ? (intl ? 'US$' + amt : fmt(amt)) : 'una recarga'} por ${intl ? 'PayPal' : 'Nequi'} para mi saldo${bPct && amt >= bMin ? ` (con el bono del ${bPct}%)` : ''}. Adjunto el comprobante.`;
 
   app.innerHTML = `<div><h1 class="pn-h">Hola, ${esc(s.full_name.split(' ')[0])}</h1><p class="pn-sub">Distribuidor <b>${esc(s.code)}</b> · compra a precio mayorista y vende a tu precio.</p></div>
 
@@ -151,11 +156,13 @@ function active(db, d, prices) {
       ${intl ? `<ol class="pn-sub" style="margin:8px 0 0;padding-left:20px;display:grid;gap:6px">
           <li>Envía el monto que quieras en dólares (USD) por PayPal${usdCfg.paypal ? '' : ' (escríbenos y te pasamos el PayPal)'}.</li>
           <li>Mándanos el comprobante por WhatsApp. Te cargamos el saldo apenas lo veamos.</li></ol>
+        ${quick}
         <div class="field"><label for="r-amt">¿Cuántos dólares vas a enviar?</label><input id="r-amt" inputmode="decimal" placeholder="20"></div>
         ${usdCfg.paypal ? `<a class="btn btn--p" data-paypal href="${esc(usdCfg.paypal)}" target="_blank" rel="noopener">Pagar por PayPal</a>` : ''}`
       : `<ol class="pn-sub" style="margin:8px 0 0;padding-left:20px;display:grid;gap:6px">
           <li>Envía el monto que quieras al Nequi de NEXORA: <b>${NEQUI_TX}</b> <button class="btn btn--g" type="button" data-nequi style="height:32px;padding:0 12px;font-size:13px">Copiar</button></li>
           <li>Mándanos la captura por WhatsApp. Te cargamos el saldo apenas la veamos.</li></ol>
+        ${quick}
         <div class="field"><label for="r-amt">¿Cuánto recargaste?</label><input id="r-amt" inputmode="numeric" placeholder="20000"></div>`}
       <a class="btn btn--ok" data-recarga href="https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(recargaTxt(0))}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
     </details>
@@ -198,6 +205,10 @@ function active(db, d, prices) {
     try { await navigator.clipboard.writeText(NEQUI); e.target.textContent = 'Copiado ✓'; } catch { e.target.textContent = NEQUI; }
   });
   const ra = app.querySelector('#r-amt'), rl = app.querySelector('[data-recarga]');
+  app.querySelectorAll('[data-sug]').forEach(b => b.addEventListener('click', () => {
+    app.querySelectorAll('[data-sug]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    ra.value = b.dataset.sug; ra.dispatchEvent(new Event('input'));
+  }));
   ra.addEventListener('input', () => {
     const n = intl ? Math.round((parseFloat(ra.value.replace(',', '.')) || 0) * 100) / 100 : parseInt(ra.value.replace(/\D/g, ''), 10) || 0;
     rl.href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(recargaTxt(n))}`;
