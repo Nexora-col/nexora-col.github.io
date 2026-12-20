@@ -1,6 +1,18 @@
 // NEXORA · panel del distribuidor: registro, saldo prepagado, compra a precio mayorista y cuentas entregadas
 import { gate, esc, fmt, fecha, pill, why, say } from './panel.js';
 import { WA_NUMBER, NEQUI, NEQUI_TX } from './order.js';
+import { TILES } from './data.js';
+
+const CATS = { streaming: 'Películas y series', tv: 'TV y fútbol', musica: 'Música', trabajo: 'Diseño y oficina', aprende: 'IA e idiomas', juegos: 'Juegos' };
+const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// logo en cuadro, igual que en la tienda
+function ico(id, brand, name, size) {
+  const [bg, m, k] = TILES[id] || ['#222', 'm', .6];
+  return `<span class="ico ${m === 'w' ? 'white' : m === 'f' ? 'full' : ''}" style="--tile:${bg};--k:${k};--glow:${brand || '#35d0ff'}${size ? `;--s:${size}px` : ''}"><img src="../assets/logos/${id}.svg?v=2" alt="${esc(name || id)}" loading="lazy"></span>`;
+}
+const waMsg = (s, p) => `Hola NEXORA, soy ${s.full_name} (distribuidor ${s.code}). Compré con mi saldo:\n` +
+  `• ${p.qty} × ${p.product_name} (${p.plan_name} · ${p.duration})\nPedido: ${p.code}${p.client_note ? `\nPara: ${p.client_note}` : ''}\nQuedo atento a la cuenta. ¡Gracias!`;
+const waBuy = (s, p) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(waMsg(s, p))}`;
 
 const app = document.getElementById('app');
 let timer = null;
@@ -107,7 +119,8 @@ function accounts(d) {
     if (p.status === 'pendiente') return `<article class="item"><div class="hd"><b>${esc(p.product_name)}</b>${pill('pendiente')}</div>
       <dl><dt>Plan</dt><dd>${esc(p.plan_name)} · ${esc(p.duration)}${p.qty > 1 ? ` · ${p.qty} unidades` : ''}</dd><dt>Compra</dt><dd>${esc(p.code)} · ${fecha(p.created_at)}</dd>
         ${p.client_note ? `<dt>Cliente</dt><dd>${esc(p.client_note)}</dd>` : ''}</dl>
-      <p class="hint">Estamos preparando tu cuenta. Aparece aquí en cuanto esté lista (normalmente en menos de 15 minutos).</p></article>`;
+      <p class="hint">Estamos preparando tu cuenta. Aparece aquí en cuanto esté lista (normalmente en menos de 15 minutos).</p>
+      <div class="act"><a class="btn btn--ok" href="${waBuy(d.seller, p)}" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a></div></article>`;
     if (p.status === 'reembolsado') return `<article class="item" style="opacity:.7"><div class="hd"><b>${esc(p.product_name)}</b>${pill('reembolsado')}</div>
       <dl><dt>Plan</dt><dd>${esc(p.plan_name)} · ${esc(p.duration)}</dd><dt>Compra</dt><dd>${esc(p.code)}</dd><dt>Devuelto</dt><dd>${money(p.total)} a tu saldo</dd>
         ${p.admin_note ? `<dt>Nota</dt><dd>${esc(p.admin_note)}</dd>` : ''}</dl></article>`;
@@ -168,16 +181,15 @@ function active(db, d, prices) {
     </details>
   </section>
 
-  <form class="card2" id="buy" novalidate><h2>Comprar</h2>
-    <div class="field"><label for="b-plan">Plataforma y plan</label><select id="b-plan" name="plan"><option value="">Elige un plan…</option>${opts}</select></div>
-    <div class="grid2">
-      <div class="field"><label for="b-qty">Cantidad</label><input id="b-qty" name="qty" inputmode="numeric" value="1"></div>
-      <div class="field"><label for="b-note">¿Para quién es? (opcional, solo lo ves tú)</label><input id="b-note" name="note" maxlength="120" placeholder="Ej: Juan, vecino"></div>
+  <section class="card2" id="buy"><h2>Comprar</h2>
+    <p class="pn-sub">Toca una plataforma, elige el plan y compra con tu saldo.</p>
+    <div class="bar">
+      <label class="search"><span aria-hidden="true">🔍</span><span class="sr">Buscar plataforma</span><input id="d-q" type="search" autocomplete="off" placeholder="Buscar plataforma…"></label>
+      <div role="group" aria-label="Categorías" class="tabs" id="d-tabs"></div>
     </div>
-    <p class="hint" data-total>Elige un plan para ver el total.</p>
+    <div class="shop dshop"><div class="grid" id="d-grid" role="listbox" aria-label="Plataformas"></div><aside class="det" id="d-det" aria-live="polite"></aside></div>
     <p class="acc-msg" data-msg role="status"></p>
-    <button class="btn btn--p" type="submit">Comprar con mi saldo</button>
-  </form>
+  </section>
 
   ${accounts(d)}
 
@@ -216,30 +228,70 @@ function active(db, d, prices) {
     if (pp && /paypal\.me\//i.test(usdCfg.paypal)) pp.href = usdCfg.paypal.replace(/\/+$/, '') + (n ? `/${n}USD` : '');
   });
 
-  const f = app.querySelector('#buy'), msg = f.querySelector('[data-msg]'), tot = f.querySelector('[data-total]');
-  const pick = () => prices.find(x => String(x.plan_id) === f.plan.value);
-  const qty = () => parseInt(String(f.qty.value).replace(/\D/g, ''), 10) || 0;
-  const upd = () => {
-    const x = pick(), q = qty();
-    if (!x) { tot.textContent = 'Elige un plan para ver el total.'; return; }
-    const t = x.price * q;
-    tot.innerHTML = `Total: <b>${money(t)}</b>${q > 1 ? ` (${q} × ${money(x.price)})` : ''} · En la tienda cuesta ${money(x.retail * q)}.` +
-      (t > d.balance ? ` <span style="color:#ff8a9e">Te faltan ${money(t - d.balance)} de saldo.</span>` : ` Te quedan ${money(d.balance - t)}.`);
+  // ---- catálogo con logos, como en la tienda
+  const prods = []; for (const x of prices) { let pr = prods.find(p => p.id === x.product_id);
+    if (!pr) prods.push(pr = { id: x.product_id, name: x.product, cat: x.cat, brand: x.brand, note: x.note, plans: [] }); pr.plans.push(x); }
+  const cats = Object.keys(CATS).filter(k => prods.some(p => p.cat === k));
+  let cat = cats[0], cur = null, ix = 0, qty = 1;
+  const grid = app.querySelector('#d-grid'), det = app.querySelector('#d-det'), q = app.querySelector('#d-q'), msg = app.querySelector('#buy [data-msg]');
+  app.querySelector('#d-tabs').innerHTML = cats.map(k => `<button class="tab" type="button" data-cat="${k}">${CATS[k]} <span class="n">${prods.filter(p => p.cat === k).length}</span></button>`).join('');
+  const total = () => cur.plans[ix].price * qty;
+  const paintTotal = () => {
+    const t = total(), x = cur.plans[ix];
+    det.querySelector('[data-price]').textContent = money(t);
+    det.querySelector('[data-left]').innerHTML = t > d.balance ? `<span style="color:#ff8a9e">Te faltan ${money(t - d.balance)} de saldo</span>`
+      : `Te quedan ${money(d.balance - t)} · en la tienda cuesta ${money(x.retail * qty)}`;
   };
-  f.plan.addEventListener('change', upd); f.qty.addEventListener('input', upd);
-  f.addEventListener('submit', async e => {
-    e.preventDefault();
-    const x = pick(), q = qty();
-    if (!x) return say(msg, 'Elige un plan.');
-    if (q < 1 || q > 20) return say(msg, 'La cantidad debe ser de 1 a 20.');
-    if (x.price * q > d.balance) return say(msg, `Saldo insuficiente: te faltan ${money(x.price * q - d.balance)}. Recarga para continuar.`);
-    if (!confirm(`¿Comprar ${q} × ${x.product} ${x.plan} por ${money(x.price * q)}? Se descuenta de tu saldo.`)) return;
-    f.querySelector('[type=submit]').disabled = true;
-    const { error } = await db.rpc('dist_buy', { p_plan: x.plan_id, p_qty: q, p_note: f.note.value.trim() });
-    f.querySelector('[type=submit]').disabled = false;
+  const pick = pr => {
+    cur = pr; ix = 0; qty = 1;
+    grid.querySelectorAll('.card').forEach(c => { const on = c.dataset.id === pr.id; c.classList.toggle('on', on); c.setAttribute('aria-selected', on); });
+    det.style.setProperty('--glow', pr.brand);
+    det.innerHTML = `<div class="det__top"><span class="halo"></span>${ico(pr.id, pr.brand, pr.name)}</div><div class="det__in">
+      <div><p class="cat">${CATS[pr.cat] || ''}</p><h3>${esc(pr.name)}</h3></div>${pr.note ? `<p>${esc(pr.note)}</p>` : ''}
+      <fieldset style="border:0;margin:0;padding:0;display:grid;gap:10px"><legend class="sr">Plan de ${esc(pr.name)}</legend>
+      ${pr.plans.map((x, j) => `<label class="opt${j ? '' : ' on'}"><input type="radio" name="dplan" value="${j}" ${j ? '' : 'checked'}><i></i><div><b>${esc(x.plan)}</b><small>${esc(x.duration)} · tienda ${money(x.retail)}</small></div><span>${money(x.price)}</span></label>`).join('')}
+      </fieldset>
+      <div class="field"><label for="d-qty">Cantidad</label><div class="dqty">
+          <button class="btn btn--g" type="button" data-qty="-1" aria-label="Menos">−</button>
+          <input id="d-qty" inputmode="numeric" value="1" aria-label="Cantidad">
+          <button class="btn btn--g" type="button" data-qty="1" aria-label="Más">+</button></div></div>
+      <div class="field"><label for="d-note">¿Para quién es? (opcional, solo lo ves tú)</label><input id="d-note" maxlength="120" placeholder="Ej: Juan, vecino"></div>
+      <div class="buy"><div><div class="t">Total</div><div class="p" data-price></div></div>
+        <button class="btn btn--p" type="button" data-buy>Comprar con mi saldo</button></div>
+      <p class="hint" data-left style="margin:-6px 0 0"></p></div>`;
+    paintTotal();
+  };
+  const renderGrid = () => {
+    const t = norm(q.value.trim());
+    const items = t ? prods.filter(p => norm(p.name + ' ' + (CATS[p.cat] || '')).includes(t)) : prods.filter(p => p.cat === cat);
+    grid.innerHTML = items.map((p, i) => `<button class="card" type="button" role="option" aria-selected="false" data-id="${p.id}" style="--glow:${p.brand};--i:${i}">
+      ${ico(p.id, p.brand, p.name)}<span class="nm">${esc(p.name)}</span><span class="fr">desde <b>${money(Math.min(...p.plans.map(x => x.price)))}</b></span></button>`).join('')
+      || '<p class="empty">No encontramos esa plataforma.</p>';
+    grid.classList.remove('is-in'); void grid.offsetWidth; grid.classList.add('is-in');
+    app.querySelectorAll('#d-tabs [data-cat]').forEach(b => { const on = !t && b.dataset.cat === cat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    if (items.length) pick(items.includes(cur) ? cur : items[0]); else det.innerHTML = '';
+  };
+  app.querySelectorAll('#d-tabs [data-cat]').forEach(b => b.addEventListener('click', () => { cat = b.dataset.cat; q.value = ''; renderGrid(); }));
+  q.addEventListener('input', renderGrid);
+  grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; pick(prods.find(p => p.id === c.dataset.id));
+    if (matchMedia('(max-width:1100px)').matches) det.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  det.addEventListener('change', e => { if (e.target.name !== 'dplan') return; ix = +e.target.value;
+    det.querySelectorAll('.opt').forEach((o, j) => o.classList.toggle('on', j === ix)); paintTotal(); });
+  det.addEventListener('input', e => { if (e.target.id !== 'd-qty') return; qty = Math.max(1, Math.min(20, parseInt(e.target.value.replace(/\D/g, ''), 10) || 1)); paintTotal(); });
+  det.addEventListener('click', async e => {
+    const st = e.target.closest('[data-qty]');
+    if (st) { qty = Math.max(1, Math.min(20, qty + +st.dataset.qty)); det.querySelector('#d-qty').value = qty; return paintTotal(); }
+    const b = e.target.closest('[data-buy]'); if (!b) return;
+    const x = cur.plans[ix], t = total();
+    if (t > d.balance) return say(msg, `Saldo insuficiente: te faltan ${money(t - d.balance)}. Recarga para continuar.`);
+    if (!confirm(`¿Comprar ${qty} × ${cur.name} ${x.plan} por ${money(t)}? Se descuenta de tu saldo.`)) return;
+    b.disabled = true;
+    const { data: p, error } = await db.rpc('dist_buy', { p_plan: x.plan_id, p_qty: qty, p_note: det.querySelector('#d-note').value.trim() });
+    b.disabled = false;
     if (error) return say(msg, why(error));
-    render(db);
+    done(db, s, p);
   });
+  renderGrid();
 
   const me = app.querySelector('#me'), mm = me.querySelector('[data-msg]');
   me.addEventListener('submit', async e => {
@@ -256,4 +308,22 @@ function active(db, d, prices) {
     const { data } = await db.rpc('dist_dashboard');
     if (data && data.purchases.some(p => p.status !== 'pendiente' && d.purchases.find(q => q.code === p.code)?.status === 'pendiente')) render(db);
   }, 30000);
+}
+
+// compra hecha: el distribuidor manda el pedido por WhatsApp a NEXORA con un toque
+function done(db, s, p) {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'welcome';
+  dlg.innerHTML = `<div class="wl-in"><span class="wl-ic" aria-hidden="true">✅</span>
+    <h2>¡Compra hecha!</h2>
+    <p><b>${p.qty} × ${esc(p.product_name)}</b> (${esc(p.plan_name)}) por <b>${money(p.total)}</b>. Pedido <b>${esc(p.code)}</b>.</p>
+    <p class="hint">Envíanos el pedido por WhatsApp y te pasamos la cuenta. También te aparece en "Tus cuentas" apenas esté lista.</p>
+    <a class="btn btn--p" href="${waBuy(s, p)}" target="_blank" rel="noopener" data-wa>Enviar pedido por WhatsApp</a>
+    <button class="btn btn--g" type="button" data-close>Ahora no</button></div>`;
+  document.body.append(dlg);
+  const close = () => { dlg.close(); };
+  dlg.querySelector('[data-wa]').addEventListener('click', () => setTimeout(close, 300));
+  dlg.querySelector('[data-close]').addEventListener('click', close);
+  dlg.addEventListener('close', () => { dlg.remove(); render(db); });
+  dlg.showModal();
 }

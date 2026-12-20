@@ -65,3 +65,11 @@ body.pn{min-height:100dvh;-webkit-tap-highlight-color:transparent}
 .sus-bar{height:6px;border-radius:99px;background:rgb(255 255 255/.08);overflow:hidden}
 .sus-bar i{display:block;height:100%;border-radius:inherit;background:#5be39a;transition:width .3s}
 .sus-pronto .sus-bar i{background:#ffcf6b}.sus-urgente .sus-bar i,.sus-vencido .sus-bar i{background:#ff5a78}
+/* catálogo del distribuidor (mismo diseño que la tienda, ajustado al ancho del panel) */
+.pn .dshop{grid-template-columns:1fr}
+.pn .dshop .grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+.pn .dshop .det{position:static}
+@media (min-width:900px){.pn .dshop{grid-template-columns:1fr 380px}.pn .dshop .det{position:sticky;top:84px}}
+.pn #buy .bar{display:grid;gap:10px;margin-bottom:8px}.pn #buy .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;width:auto}
+.dqty{display:grid;grid-template-columns:48px 1fr 48px;gap:8px}.dqty .btn{width:48px;padding:0;font-size:20px}.dqty input{width:100%;min-width:0;text-align:center}
+.pn dialog.welcome .btn{width:100%}
