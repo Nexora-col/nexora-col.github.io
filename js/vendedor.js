@@ -18,7 +18,8 @@ const waPay = (s, p) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(`H
 const waBuy = (s, p) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(waMsg(s, p))}`;
 
 const app = document.getElementById('app');
-let timer = null;
+let timer = null, onVisible = null;
+document.addEventListener('visibilitychange', () => onVisible?.());
 
 export const COUNTRIES = [['CO', 'Colombia'], ['MX', 'México'], ['PE', 'Perú'], ['EC', 'Ecuador'], ['CL', 'Chile'], ['AR', 'Argentina'], ['VE', 'Venezuela'],
   ['PA', 'Panamá'], ['CR', 'Costa Rica'], ['GT', 'Guatemala'], ['HN', 'Honduras'], ['SV', 'El Salvador'], ['DO', 'República Dominicana'], ['BO', 'Bolivia'],
@@ -366,12 +367,14 @@ function active(db, d, prices) {
     say(mm, 'Guardado ✓', true);
   });
 
-  // si hay compras por entregar, revisa cada 30 s para mostrar la cuenta apenas esté lista
-  if (d.purchases.some(p => p.status === 'pendiente' || p.status === 'por_pagar')) timer = setInterval(async () => {
-    if (document.activeElement && app.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return;   // no interrumpir mientras escribe
-    const { data } = await db.rpc('dist_dashboard');
-    if (data && data.purchases.some(p => p.status !== d.purchases.find(q => q.code === p.code)?.status)) render(db);
-  }, 30000);
+  // se actualiza solo: cada 30 s si hay algo en proceso, y siempre al volver a la pestaña
+  const sig = x => JSON.stringify([x.balance, x.purchases.map(p => p.code + p.status), x.withdrawals.map(w => w.id + w.status)]);
+  const busy = () => document.activeElement && app.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  const check = async () => { if (busy() || document.querySelector('dialog[open]')) return;
+    const { data } = await db.rpc('dist_dashboard'); if (data && sig(data) !== sig(d)) render(db); };
+  const pending = d.purchases.some(p => ['pendiente', 'por_pagar'].includes(p.status)) || d.withdrawals.some(w => ['solicitado', 'aprobado'].includes(w.status));
+  if (pending) timer = setInterval(check, 30000);
+  onVisible = () => { if (document.visibilityState === 'visible') check(); };
 }
 
 // compra hecha: el distribuidor manda el pedido por WhatsApp a NEXORA con un toque

@@ -507,11 +507,11 @@ export async function distributors(db) {
       const amt = ai ? readAmt() : 0, ref = el.querySelector('[data-ref]').value.trim();
       if (!(amt > 0)) return fail(el, new Error('Escribe el monto.'));
       const kind = b.dataset.w, name = el.querySelector('.hd b').textContent;
-      if (kind === 'recarga' && ref.length < 3) return fail(el, new Error(`Escribe la referencia del comprobante de ${isUsd ? 'PayPal' : 'Nequi'}.`));
+      if (kind === 'recarga' && ref.replace(/[^A-Za-z0-9]/g, '').length < 4) return fail(el, new Error(`Escribe la referencia completa del comprobante de ${isUsd ? 'PayPal' : 'Nequi'}.`));
       const shown = isUsd ? `US$${ai.value} (${fmt(amt)})` : fmt(amt);
       const bp = +cfg.bono_pct || 0, bmin = isUsd ? usdToCop(+cfg.bono_min_usd || 50) : +cfg.bono_min_cop || 100000;
       const bonoTxt = kind === 'recarga' && bp && amt >= bmin - 1 ? ` Se le suma el bono del ${bp}% (${fmt(Math.round(amt * bp / 100))}).` : '';
-      if (!confirm(kind === 'recarga' ? `¿Cargar ${shown} al saldo de ${name}?${bonoTxt} Hazlo solo si ya viste la plata en tu ${isUsd ? 'PayPal' : 'Nequi'}.` : `¿Descontar ${shown} del saldo de ${name}?`)) return;
+      if (!confirm(kind === 'recarga' ? `¿Cargar ${shown} al saldo de ${name}?${bonoTxt} Hazlo solo si ya viste esa plata llegar HOY a tu ${isUsd ? 'PayPal' : 'Nequi'}, con esa misma referencia.` : `¿Descontar ${shown} del saldo de ${name}?`)) return;
       lock(el, true);
       const { error } = await db.rpc('admin_wallet', { p_seller: id, p_amount: kind === 'recarga' ? amt : -amt, p_kind: kind, p_reference: ref, p_note: kind === 'ajuste' ? 'Descuento manual' : isUsd ? `PayPal US$${ai.value}` : '' });
       error ? (lock(el, false), fail(el, error)) : distributors(db); }));
