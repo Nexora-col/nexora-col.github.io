@@ -8,7 +8,7 @@ export const STATUS = {
   pendiente: 'Pendiente', activo: 'Activo', suspendido: 'Suspendido', rechazado: 'Rechazado',
   confirmado: 'Confirmado', cancelado: 'Cancelado', reembolsado: 'Reembolsado',
   aprobada: 'Aprobada', disponible: 'Disponible para pago', pagada: 'Pagada', cancelada: 'Cancelada',
-  solicitado: 'Solicitado', aprobado: 'Aprobado', pagado: 'Pagado',
+  solicitado: 'Solicitado', aprobado: 'Aprobado', pagado: 'Pagado', entregado: 'Entregado',
 };
 export const pill = s => `<span class="status st-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
 export const METHOD = { nequi: 'Nequi', daviplata: 'Daviplata', transferencia: 'Transferencia bancaria' };

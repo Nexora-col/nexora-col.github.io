@@ -426,3 +426,115 @@ export async function renewalAlerts(db, box) {
     showNotif(`NEXORA · ${due.length} por renovar`, due.map(d => `${d.platform} (${d.code}) vence ${cuando(d.left)}`).join(' · '));
   }
 }
+
+// ================================================================ distribuidores (saldo y recargas)
+let dfilter = 'activo';
+export async function distributors(db) {
+  const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
+  const [s, w, st] = await Promise.all([
+    db.from('sellers').select('id,code,status,full_name,phone,city,admin_note,created_at,approved_at,profiles(email)').order('created_at', { ascending: false }),
+    db.from('wallet_moves').select('seller_id,amount,kind,reference,note,created_at').order('created_at', { ascending: false }),
+    db.from('settings').select('value').eq('key', 'descuento_distribuidor').maybeSingle(),
+  ]);
+  const e = s.error || w.error; if (e) { v.innerHTML = `<p class="empty2">${esc(why(e))}</p>`; return; }
+  const bal = {}, moves = {};
+  for (const m of w.data) { bal[m.seller_id] = (bal[m.seller_id] || 0) + m.amount; (moves[m.seller_id] ||= []).push(m); }
+  const n = f => s.data.filter(x => f === 'todos' || x.status === f).length;
+  const list = s.data.filter(x => dfilter === 'todos' || x.status === dfilter);
+  const totalBal = Object.values(bal).reduce((a, x) => a + x, 0);
+  const acts = { pendiente: [['activo', 'Aprobar', 'btn--ok'], ['rechazado', 'Rechazar', 'btn--no']], activo: [['suspendido', 'Suspender', 'btn--no']],
+    suspendido: [['activo', 'Reactivar', 'btn--ok'], ['rechazado', 'Dar de baja', 'btn--no']], rechazado: [['activo', 'Aprobar de todas formas', 'btn--g']] };
+  const KIND = { recarga: 'Recarga', compra: 'Compra', reembolso: 'Devolución', ajuste: 'Ajuste' };
+  v.innerHTML = `<form class="card2" id="dset" novalidate><h2>Distribuidores</h2>
+      <p class="hint">Saldo total que tienen cargado (plata que ya recibiste y aún no han gastado): <b>${fmt(totalBal)}</b>.</p>
+      <div class="grid2"><div class="field"><label for="d-disc">Descuento sobre el precio de tienda ($)</label><input id="d-disc" name="disc" inputmode="numeric" value="${esc(st.data?.value ?? 1000)}"></div>
+        <div class="field" style="align-self:end"><button class="btn btn--g" type="submit">Guardar descuento</button></div></div>
+      <p class="hint">El precio de distribuidor nunca baja del costo que pusiste en Catálogo.</p><p class="acc-msg" data-msg role="status"></p></form>
+    <div class="chips" role="group" aria-label="Filtrar">${['pendiente', 'activo', 'suspendido', 'rechazado', 'todos'].map(f => `<button type="button" data-df="${f}" aria-pressed="${f === dfilter}">${f === 'todos' ? 'Todos' : pill(f).replace(/<[^>]+>/g, '')}<span>${n(f)}</span></button>`).join('')}</div>
+    <div class="list">${list.map(x => { const wa = x.phone.replace(/\D/g, ''); return `<article class="item" data-sid="${x.id}">
+      <div class="hd"><b>${esc(x.full_name)}</b>${pill(x.status)}</div>
+      <dl><dt>Código</dt><dd><b>${esc(x.code)}</b></dd><dt>Saldo</dt><dd><b style="font-size:18px">${fmt(bal[x.id] || 0)}</b></dd>
+        <dt>WhatsApp</dt><dd><a href="https://wa.me/${wa.length === 10 ? '57' + wa : wa}" target="_blank" rel="noopener">${esc(x.phone)}</a></dd>
+        <dt>Correo</dt><dd>${esc(x.profiles?.email || '—')}</dd><dt>Ciudad</dt><dd>${esc(x.city || '—')}</dd>
+        <dt>Solicitud</dt><dd>${fecha(x.created_at)}${x.approved_at ? ' · aprobado ' + fecha(x.approved_at) : ''}</dd>
+        ${x.admin_note ? `<dt>Nota</dt><dd>${esc(x.admin_note)}</dd>` : ''}</dl>
+      ${x.status === 'activo' ? `<div class="grid2"><div class="field"><label class="hint" for="ra-${x.id}">Monto que te envió por Nequi</label><input id="ra-${x.id}" data-amt inputmode="numeric" placeholder="20000"></div>
+        <div class="field"><label class="hint" for="rr-${x.id}">Referencia del comprobante</label><input id="rr-${x.id}" data-ref maxlength="80"></div></div>
+        <div class="act"><button class="btn btn--ok" type="button" data-w="recarga">Cargar saldo</button><button class="btn btn--g" type="button" data-w="ajuste">Descontar saldo</button></div>` : ''}
+      <div class="field"><label class="hint" for="sn-${x.id}">Nota (opcional; la ve si lo rechazas o suspendes)</label><input id="sn-${x.id}" data-note maxlength="200"></div>
+      <div class="act">${(acts[x.status] || []).map(([st2, l, c]) => `<button class="btn ${c}" type="button" data-st="${st2}">${l}</button>`).join('')}</div>
+      ${moves[x.id]?.length ? `<details><summary class="hint" style="cursor:pointer">Movimientos (${moves[x.id].length})</summary><table class="table"><tbody>
+        ${moves[x.id].slice(0, 30).map(m => `<tr><td>${fecha(m.created_at)}</td><td>${KIND[m.kind]}${m.reference || m.note ? `<br><small class="pn-sub">${esc(m.reference || m.note)}</small>` : ''}</td>
+          <td style="color:${m.amount > 0 ? '#5be39a' : '#ff8a9e'};font-weight:700">${m.amount > 0 ? '+' : ''}${fmt(m.amount)}</td></tr>`).join('')}</tbody></table></details>` : ''}
+      <p class="acc-msg" data-msg role="status"></p></article>`; }).join('') || `<p class="empty2">No hay distribuidores ${dfilter === 'todos' ? 'todavía' : 'en este estado'}.</p>`}</div>`;
+
+  v.querySelectorAll('[data-df]').forEach(b => b.addEventListener('click', () => { dfilter = b.dataset.df; distributors(db); }));
+  const ds = v.querySelector('#dset');
+  ds.addEventListener('submit', async e => { e.preventDefault();
+    const d = parseInt(String(ds.disc.value).replace(/\D/g, ''), 10);
+    if (!(d >= 0)) return fail(ds, new Error('Escribe un número.'));
+    const { error } = await db.from('settings').upsert({ key: 'descuento_distribuidor', value: d });
+    error ? fail(ds, error) : ok(ds, 'Guardado ✓'); });
+  v.querySelectorAll('[data-sid]').forEach(el => {
+    const id = el.dataset.sid;
+    el.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', async () => {
+      if (b.dataset.st !== 'activo' && !confirm(`¿Seguro que quieres ${b.textContent.toLowerCase()} a este distribuidor?`)) return;
+      lock(el, true);
+      const { error } = await db.rpc('set_seller_status', { p_seller: id, p_status: b.dataset.st, p_note: el.querySelector('[data-note]').value.trim() });
+      error ? (lock(el, false), fail(el, error)) : distributors(db); }));
+    el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', async () => {
+      const amt = parseInt(String(el.querySelector('[data-amt]').value).replace(/\D/g, ''), 10), ref = el.querySelector('[data-ref]').value.trim();
+      if (!(amt > 0)) return fail(el, new Error('Escribe el monto.'));
+      const kind = b.dataset.w, name = el.querySelector('.hd b').textContent;
+      if (kind === 'recarga' && ref.length < 3) return fail(el, new Error('Escribe la referencia del comprobante de Nequi.'));
+      if (!confirm(kind === 'recarga' ? `¿Cargar ${fmt(amt)} al saldo de ${name}? Hazlo solo si ya viste la plata en tu Nequi.` : `¿Descontar ${fmt(amt)} del saldo de ${name}?`)) return;
+      lock(el, true);
+      const { error } = await db.rpc('admin_wallet', { p_seller: id, p_amount: kind === 'recarga' ? amt : -amt, p_kind: kind, p_reference: ref, p_note: kind === 'ajuste' ? 'Descuento manual' : '' });
+      error ? (lock(el, false), fail(el, error)) : distributors(db); }));
+  });
+}
+
+// ================================================================ entregas a distribuidores
+let efilter = 'pendiente';
+export async function deliveries(db) {
+  const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
+  const { data, error } = await db.from('dist_purchases')
+    .select('id,code,product_name,plan_name,duration,days,qty,unit_price,total,client_note,status,delivery,admin_note,created_at,delivered_at,refunded_at,sellers(code,full_name,phone)')
+    .order('created_at', { ascending: false }).limit(300);
+  if (error) { v.innerHTML = `<p class="empty2">${esc(why(error))}</p>`; return; }
+  const n = f => data.filter(x => f === 'todas' || x.status === f).length;
+  const list = data.filter(x => efilter === 'todas' || x.status === efilter);
+  if (efilter === 'pendiente') list.reverse();   // la más antigua primero
+  v.innerHTML = `<section class="card2"><h2>Entregas a distribuidores</h2>
+    <p class="hint">Cuando un distribuidor compra, el saldo ya se le descontó. Escribe aquí los datos de la cuenta (correo, clave, perfil, PIN…) y le aparecen en su panel.</p>
+    <div class="chips" role="group" aria-label="Filtrar">${[['pendiente', 'Por entregar'], ['entregado', 'Entregadas'], ['reembolsado', 'Reembolsadas'], ['todas', 'Todas']]
+      .map(([k, l]) => `<button type="button" data-ef="${k}" aria-pressed="${k === efilter}">${l}<span>${n(k)}</span></button>`).join('')}</div>
+    <div class="list">${list.map(p => { const wa = (p.sellers?.phone || '').replace(/\D/g, ''); return `<article class="item${p.status === 'pendiente' ? ' sus sus-pronto' : ''}" data-pid="${p.id}">
+      <div class="hd"><b>${esc(p.product_name)} · ${esc(p.plan_name)}</b>${pill(p.status)}</div>
+      <dl><dt>Compra</dt><dd>${esc(p.code)} · ${fecha(p.created_at)}</dd>
+        <dt>Distribuidor</dt><dd>${esc(p.sellers?.full_name || '—')} (${esc(p.sellers?.code || '')})${wa ? ` · <a href="https://wa.me/${wa.length === 10 ? '57' + wa : wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</dd>
+        <dt>Plan</dt><dd>${esc(p.duration)}${p.qty > 1 ? ` · <b>${p.qty} unidades</b>` : ''} · pagó ${fmt(p.total)}</dd>
+        ${p.client_note ? `<dt>Para</dt><dd>${esc(p.client_note)}</dd>` : ''}
+        ${p.delivered_at ? `<dt>Entregada</dt><dd>${fecha(p.delivered_at)}</dd>` : ''}${p.refunded_at ? `<dt>Reembolsada</dt><dd>${fecha(p.refunded_at)}</dd>` : ''}</dl>
+      ${p.status !== 'reembolsado' ? `<div class="field"><label class="hint" for="dl-${p.id}">Datos de la cuenta${p.qty > 1 ? ` (las ${p.qty})` : ''}</label>
+          <textarea id="dl-${p.id}" data-dl maxlength="2000" placeholder="Correo: …&#10;Clave: …&#10;Perfil: …  PIN: …">${esc(p.delivery)}</textarea></div>
+        <div class="field"><label class="hint" for="dn-${p.id}">Nota para el distribuidor (opcional)</label><input id="dn-${p.id}" data-dn maxlength="200" value="${esc(p.admin_note)}"></div>
+        <div class="act"><button class="btn btn--ok" type="button" data-deliver>${p.status === 'entregado' ? 'Guardar cambios' : 'Entregar'}</button>
+          <button class="btn btn--no" type="button" data-refund>Reembolsar al saldo</button></div>` : (p.admin_note ? `<p class="hint">${esc(p.admin_note)}</p>` : '')}
+      <p class="acc-msg" data-msg role="status"></p></article>`; }).join('') || '<p class="empty2">No hay compras aquí.</p>'}</div></section>`;
+  v.querySelectorAll('[data-ef]').forEach(b => b.addEventListener('click', () => { efilter = b.dataset.ef; deliveries(db); }));
+  v.querySelectorAll('[data-pid]').forEach(el => {
+    const id = +el.dataset.pid;
+    el.querySelector('[data-deliver]')?.addEventListener('click', async () => {
+      const t = el.querySelector('[data-dl]').value.trim();
+      if (t.length < 3) return fail(el, new Error('Escribe los datos de la cuenta.'));
+      lock(el, true);
+      const { error } = await db.rpc('admin_deliver', { p_id: id, p_delivery: t, p_note: el.querySelector('[data-dn]').value.trim() });
+      error ? (lock(el, false), fail(el, error)) : deliveries(db); });
+    el.querySelector('[data-refund]')?.addEventListener('click', async () => {
+      if (!confirm('¿Reembolsar esta compra? El valor vuelve al saldo del distribuidor.')) return;
+      lock(el, true);
+      const { error } = await db.rpc('admin_refund_purchase', { p_id: id, p_note: el.querySelector('[data-dn]').value.trim() });
+      error ? (lock(el, false), fail(el, error)) : deliveries(db); });
+  });
+}

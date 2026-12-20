@@ -14,12 +14,13 @@ body.pn{min-height:100dvh;-webkit-tap-highlight-color:transparent}
 .card2 h2{margin:0;font-size:20px;letter-spacing:-.01em}
 .card2 .row2{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .field select,.field textarea{min-height:48px;padding:12px 16px;border-radius:14px;border:1px solid var(--line2);background:rgb(255 255 255/.05);color:var(--ink);font:400 16px "Plus Jakarta Sans",system-ui}
+.field select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
 .field select option{background:#11131b}
 .field textarea{resize:vertical;min-height:80px}
 .grid2{display:grid;gap:14px}@media (min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
 .status{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:700;background:rgb(255 255 255/.08)}
 .status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-.st-pendiente,.st-solicitado,.st-aprobada{color:#ffcf6b}.st-activo,.st-confirmado,.st-disponible,.st-pagado,.st-pagada{color:#5be39a}
+.st-pendiente,.st-solicitado,.st-aprobada{color:#ffcf6b}.st-activo,.st-entregado,.st-confirmado,.st-disponible,.st-pagado,.st-pagada{color:#5be39a}
 .st-rechazado,.st-cancelado,.st-cancelada,.st-reembolsado{color:#ff8a9e}.st-suspendido{color:#b3b9c6}.st-aprobado{color:#7fd8ff}
 .big-code{font:800 clamp(30px,9vw,44px)/1 "Plus Jakarta Sans";letter-spacing:.06em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .linkbox{display:flex;gap:8px;align-items:center;padding:6px 6px 6px 14px;border-radius:16px;border:1px solid var(--line2);background:rgb(255 255 255/.04);font-size:14px;word-break:break-all}
