@@ -65,7 +65,8 @@ export function welcome({ code, total, text }) {
     <h2 id="bienvenida-h">¡Bienvenid@ a NEXORA!</h2>
     <p>Recibimos tu pedido${code ? ` <b>${esc(code)}</b>` : ''} por <b>${fmtPay(total)}</b>. Cuando te confirmemos por WhatsApp, ${intl ? (g66() ? 'paga por Global66 o PayPal' : 'paga por PayPal') : 'paga a este Nequi'}:</p>
     ${intl ? `${g66() ? `<div class="wl-nq"><small>Global66 NEXORA · desde tu banco</small><b>${esc(g66())}</b><span>Envíalo desde tu app Global66</span></div>` : ''}
-      <div class="wl-nq"><small>PayPal NEXORA</small><b>Pago en dólares</b>${paypal() ? `<a href="${esc(paypal())}" target="_blank" rel="noopener" style="color:inherit">Abrir PayPal</a>` : '<span>Te pasamos el link por WhatsApp</span>'}</div>`
+      <div class="wl-nq"><small>PayPal NEXORA · pago en dólares</small>${paypal().includes('@') ? `<b>${esc(paypal())}</b><span>En PayPal toca Enviar y pon este correo</span>`
+        : paypal() ? `<b>Pago en dólares</b><a href="${esc(paypal())}" target="_blank" rel="noopener" style="color:inherit">Abrir PayPal</a>` : '<b>Pago en dólares</b><span>Te pasamos el PayPal por WhatsApp</span>'}</div>`
       : `<div class="wl-nq"><small>Nequi NEXORA</small><b>${NEQUI_TX}</b><button type="button" data-copy>Copiar número</button></div>`}
     <p class="hint">Envíanos la captura del pago en el chat y recibes tu acceso en 15 minutos.</p>
     <a class="btn btn--p" href="${waLink(text)}">Abrir WhatsApp</a>

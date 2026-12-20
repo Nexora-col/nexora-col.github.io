@@ -199,7 +199,9 @@ function active(db, d, prices) {
           <div class="act" style="display:flex;flex-wrap:wrap;gap:8px">
             <button class="btn btn--g" type="button" data-copyamt="${openReq.currency === 'USD' ? (+openReq.exact).toFixed(2) : Math.round(openReq.exact)}">Copiar monto</button>
             ${openReq.currency === 'COP' ? '<button class="btn btn--g" type="button" data-nequi>Copiar Nequi</button>'
+              : usdCfg.paypal.includes('@') ? `<button class="btn btn--p" type="button" data-copypp="${esc(usdCfg.paypal)}">Copiar PayPal: ${esc(usdCfg.paypal)}</button>`
               : usdCfg.paypal ? `<a class="btn btn--p" href="${esc(/paypal\.me\//i.test(usdCfg.paypal) ? usdCfg.paypal.replace(/\/+$/, '') + '/' + (+openReq.exact).toFixed(2) + 'USD' : usdCfg.paypal)}" target="_blank" rel="noopener">Pagar por PayPal</a>` : ''}</div>
+          ${openReq.currency === 'USD' && usdCfg.paypal.includes('@') ? `<p class="hint" style="margin:0">En tu PayPal toca <b>Enviar</b>, pon el correo <b>${esc(usdCfg.paypal)}</b> y el monto exacto en dólares.</p>` : ''}
           ${openReq.currency === 'USD' && usdCfg.g66 ? `<div class="item" style="background:rgb(255 255 255/.04);gap:6px"><b style="font-size:15px">Pagar desde tu banco con Global66</b>
             <p class="hint" style="margin:0">Recarga tu app Global66 con tu banco y envía <b>exactamente ${exactTxt(openReq)}</b> a <b>${esc(usdCfg.g66)}</b>. Si te deja escribir un mensaje, pon "Recarga #${openReq.id}".</p>
             <button class="btn btn--g" type="button" data-copyg66="${esc(usdCfg.g66)}">Copiar cuenta Global66</button></div>` : ''}
@@ -262,6 +264,9 @@ function active(db, d, prices) {
   wireCopy(); wireCancel(db);
   app.querySelector('[data-nequi]')?.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(NEQUI); e.target.textContent = 'Copiado ✓'; } catch { e.target.textContent = NEQUI; }
+  });
+  app.querySelector('[data-copypp]')?.addEventListener('click', async e => {
+    try { await navigator.clipboard.writeText(e.target.dataset.copypp); e.target.textContent = 'Copiado ✓'; } catch { e.target.textContent = e.target.dataset.copypp; }
   });
   app.querySelector('[data-copyg66]')?.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(e.target.dataset.copyg66); e.target.textContent = 'Copiado ✓'; } catch { e.target.textContent = e.target.dataset.copyg66; }

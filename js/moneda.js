@@ -61,8 +61,8 @@ export const paypal = () => R.paypal || '';
 // Global66: solo si está configurado y el visitante es de un país donde funciona
 export const g66 = () => intl && R.global66 && (R.global66_paises || []).includes(country) ? R.global66 : '';
 export const payLine = nequiTx => !intl ? `Pago por Nequi al ${nequiTx}.`
-  : g66() ? `Pago por Global66 desde mi banco (a ${g66()}) o por PayPal${paypal() ? ` (${paypal()})` : ''}, en dólares.`
-  : `Pago por PayPal${paypal() ? ` (${paypal()})` : ''}, en dólares.`;
+  : g66() ? `Pago por Global66 desde mi banco (a ${g66()}) o por PayPal${paypal() ? ` (${paypal().includes('@') ? 'al correo ' : ''}${paypal()})` : ''}, en dólares.`
+  : `Pago por PayPal${paypal() ? ` (${paypal().includes('@') ? 'al correo ' : ''}${paypal()})` : ''}, en dólares.`;
 
 // Fuera de Colombia, de las plataformas marcadas solo se ofrece la pantalla internacional (y se quitan los combos que no aplican)
 export function adapt(SERVICES, COMBOS = []) {

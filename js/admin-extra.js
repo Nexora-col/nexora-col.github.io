@@ -474,7 +474,7 @@ export async function distributors(db) {
     <form class="card2" id="dset" novalidate><h2>Distribuidores</h2>
       <p class="hint">Saldo total que tienen cargado (plata que ya recibiste y aún no han gastado): <b>${fmt(totalBal)}</b>.</p>
       <div class="grid2"><div class="field"><label for="d-disc">Descuento sobre el precio de tienda ($)</label><input id="d-disc" name="disc" inputmode="numeric" value="${esc(cfg.descuento_distribuidor ?? 1000)}"></div>
-        <div class="field"><label for="d-pp">Tu link de PayPal (para distribuidores de otros países)</label><input id="d-pp" name="pp" maxlength="200" placeholder="https://paypal.me/tuusuario" value="${esc(cfg.paypal_link || '')}"></div>
+        <div class="field"><label for="d-pp">Tu PayPal: correo o link (para clientes y distribuidores de otros países)</label><input id="d-pp" name="pp" maxlength="200" placeholder="tucorreo@gmail.com o https://paypal.me/tuusuario" value="${esc(cfg.paypal_link || '')}"></div>
         <div class="field"><label for="d-g66">Tu cuenta Global66 (correo o usuario; para México, Perú, Chile, Argentina y Ecuador)</label><input id="d-g66" name="g66" maxlength="120" placeholder="tucorreo@gmail.com" value="${esc(cfg.global66 || '')}"></div>
         <div class="field"><label for="d-tasa">Pesos por dólar que te llegan (tasa)</label><input id="d-tasa" name="tasa" inputmode="numeric" value="${tasa}"></div>
         <div class="field"><label for="d-rec">Recargo por comisión de PayPal (%)</label><input id="d-rec" name="rec" inputmode="decimal" value="${rec}"></div>
@@ -526,7 +526,7 @@ export async function distributors(db) {
     const bp = parseFloat(String(ds.bp.value).replace(',', '.')), bm = parseInt(String(ds.bm.value).replace(/\D/g, ''), 10), bu = parseFloat(String(ds.bu.value).replace(',', '.'));
     if (!(bp >= 0 && bp <= 30) || !(bm >= 0) || !(bu >= 0)) return fail(ds, new Error('Revisa el bono (0 a 30 %) y los mínimos.'));
     if (!(d >= 0) || !(t >= 1000) || !(r >= 0 && r <= 30)) return fail(ds, new Error('Revisa los números (tasa en pesos, recargo de 0 a 30 %).'));
-    if (pp && !/^https:\/\/(www\.)?paypal\.(me|com)\//i.test(pp)) return fail(ds, new Error('El link de PayPal debe empezar por https://paypal.me/ o https://www.paypal.com/'));
+    if (pp && !/^https:\/\/(www\.)?paypal\.(me|com)\//i.test(pp) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pp)) return fail(ds, new Error('Escribe tu correo de PayPal o un link que empiece por https://paypal.me/'));
     const { error } = await db.from('settings').upsert([{ key: 'descuento_distribuidor', value: d }, { key: 'tasa_usd', value: t }, { key: 'recargo_paypal', value: r }, { key: 'paypal_link', value: pp }, { key: 'bono_pct', value: bp }, { key: 'bono_min_cop', value: bm }, { key: 'bono_min_usd', value: bu }, { key: 'global66', value: ds.g66.value.trim() }]);
     error ? fail(ds, error) : (ok(ds, 'Guardado ✓'), setTimeout(() => distributors(db), 700)); });
   v.querySelectorAll('[data-sid]').forEach(el => {
