@@ -12,6 +12,9 @@ function ico(id, brand, name, size) {
 }
 const waMsg = (s, p) => `Hola NEXORA, soy ${s.full_name} (distribuidor ${s.code}). Compré con mi saldo:\n` +
   `• ${p.qty} × ${p.product_name} (${p.plan_name} · ${p.duration})\nPedido: ${p.code}${p.client_note ? `\nPara: ${p.client_note}` : ''}\nQuedo atento a la cuenta. ¡Gracias!`;
+const payHow = s => s.country === 'CO' ? `por Nequi al ${NEQUI_TX}` : 'por PayPal (o dime cómo puedo pagarte desde mi país)';
+const waPay = (s, p) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(`Hola NEXORA, soy ${s.full_name} (distribuidor ${s.code}). Quiero pagar mi pedido ${p.code}:\n` +
+  `• ${p.qty} × ${p.product_name} (${p.plan_name} · ${p.duration})\nTotal: ${money(p.total)}\nTe pago ${payHow(s)} y te mando el comprobante.`)}`;
 const waBuy = (s, p) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(waMsg(s, p))}`;
 
 const app = document.getElementById('app');
@@ -116,6 +119,13 @@ const leftTxt = n => n < 0 ? `Venció hace ${-n} día${n === -1 ? '' : 's'}` : n
 function accounts(d) {
   const ps = d.purchases;
   const card = p => {
+    if (p.status === 'por_pagar') return `<article class="item sus sus-pronto"><div class="hd"><b>${esc(p.product_name)}</b>${pill('por_pagar')}</div>
+      <dl><dt>Plan</dt><dd>${esc(p.plan_name)} · ${esc(p.duration)}${p.qty > 1 ? ` · ${p.qty} unidades` : ''}</dd><dt>Pedido</dt><dd>${esc(p.code)} · ${fecha(p.created_at)}</dd>
+        ${p.client_note ? `<dt>Cliente</dt><dd>${esc(p.client_note)}</dd>` : ''}<dt>Por pagar</dt><dd><b>${money(p.total)}</b></dd></dl>
+      <p class="hint">Cuando tu cliente te pague, envíanos el pago de este pedido y el comprobante por WhatsApp. Apenas lo confirmemos, te entregamos la cuenta.</p>
+      <div class="act"><a class="btn btn--ok" href="${waPay(d.seller, p)}" target="_blank" rel="noopener">Enviar pago por WhatsApp</a>
+        <button class="btn btn--no" type="button" data-cancel="${esc(p.code)}">Cancelar pedido</button></div></article>`;
+    if (p.status === 'cancelado') return '';
     if (p.status === 'pendiente') return `<article class="item"><div class="hd"><b>${esc(p.product_name)}</b>${pill('pendiente')}</div>
       <dl><dt>Plan</dt><dd>${esc(p.plan_name)} · ${esc(p.duration)}${p.qty > 1 ? ` · ${p.qty} unidades` : ''}</dd><dt>Compra</dt><dd>${esc(p.code)} · ${fecha(p.created_at)}</dd>
         ${p.client_note ? `<dt>Cliente</dt><dd>${esc(p.client_note)}</dd>` : ''}</dl>
@@ -134,9 +144,18 @@ function accounts(d) {
       <div class="field"><label class="hint">Datos de la cuenta</label><pre class="acc-data" style="margin:0;white-space:pre-wrap;word-break:break-word;font:500 15px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;padding:12px 14px;border-radius:14px;background:rgb(255 255 255/.06);border:1px solid var(--line2)">${esc(p.delivery)}</pre></div>
       <div class="act"><button class="btn btn--g" type="button" data-copytxt="${esc(p.delivery)}">Copiar datos</button></div></article>`;
   };
-  const order = p => p.status === 'pendiente' ? -1e9 : p.status === 'reembolsado' ? 1e9 : left(p);
+  const order = p => p.status === 'por_pagar' ? -2e9 : p.status === 'pendiente' ? -1e9 : p.status === 'reembolsado' ? 1e9 : left(p);
   return `<section class="card2"><h2>Tus cuentas</h2>
-    ${ps.length ? `<div class="list">${[...ps].sort((a, b) => order(a) - order(b)).map(card).join('')}</div>` : '<p class="empty2">Aún no has comprado cuentas.</p>'}</section>`;
+    ${ps.some(p => p.status !== 'cancelado') ? `<div class="list">${[...ps].sort((a, b) => order(a) - order(b)).map(card).join('')}</div>` : '<p class="empty2">Aún no has comprado cuentas.</p>'}</section>`;
+}
+
+function wireCancel(db) {
+  app.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('¿Cancelar este pedido sin pagar?')) return;
+    b.disabled = true; const { error } = await db.rpc('dist_cancel', { p_code: b.dataset.cancel });
+    if (error) { b.disabled = false; return alert(why(error)); }
+    render(db);
+  }));
 }
 
 function wireCopy() {
@@ -212,7 +231,7 @@ function active(db, d, prices) {
     <p class="acc-msg" data-msg role="status"></p><button class="btn btn--g" type="submit">Guardar cambios</button>
   </form>`;
 
-  wireCopy();
+  wireCopy(); wireCancel(db);
   app.querySelector('[data-nequi]')?.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(NEQUI); e.target.textContent = 'Copiado ✓'; } catch { e.target.textContent = NEQUI; }
   });
@@ -258,7 +277,10 @@ function active(db, d, prices) {
       <div class="field"><label for="d-note">¿Para quién es? (opcional, solo lo ves tú)</label><input id="d-note" maxlength="120" placeholder="Ej: Juan, vecino"></div>
       <div class="buy"><div><div class="t">Total</div><div class="p" data-price></div></div>
         <button class="btn btn--p" type="button" data-buy>Comprar con mi saldo</button></div>
-      <p class="hint" data-left style="margin:-6px 0 0"></p></div>`;
+      <p class="hint" data-left style="margin:-6px 0 0"></p>
+      <div class="item" style="background:rgb(255 255 255/.03);gap:8px"><b style="font-size:15px">¿No tienes saldo?</b>
+        <p class="hint" style="margin:0">Pide ahora, véndela y paga este pedido cuando tu cliente te pague. Te entregamos la cuenta apenas recibamos el pago.</p>
+        <button class="btn btn--g" type="button" data-order>Pedir y pagar después</button></div></div>`;
     paintTotal();
   };
   const renderGrid = () => {
@@ -281,6 +303,16 @@ function active(db, d, prices) {
   det.addEventListener('click', async e => {
     const st = e.target.closest('[data-qty]');
     if (st) { qty = Math.max(1, Math.min(20, qty + +st.dataset.qty)); det.querySelector('#d-qty').value = qty; return paintTotal(); }
+    const o = e.target.closest('[data-order]');
+    if (o) {
+      const x = cur.plans[ix];
+      if (!confirm(`¿Pedir ${qty} × ${cur.name} ${x.plan} por ${money(total())} y pagarlo después? Te entregamos la cuenta cuando nos pagues.`)) return;
+      o.disabled = true;
+      const { data: p, error } = await db.rpc('dist_order', { p_plan: x.plan_id, p_qty: qty, p_note: det.querySelector('#d-note').value.trim() });
+      o.disabled = false;
+      if (error) return say(msg, why(error));
+      return done(db, s, p, true);
+    }
     const b = e.target.closest('[data-buy]'); if (!b) return;
     const x = cur.plans[ix], t = total();
     if (t > d.balance) return say(msg, `Saldo insuficiente: te faltan ${money(t - d.balance)}. Recarga para continuar.`);
@@ -303,23 +335,24 @@ function active(db, d, prices) {
   });
 
   // si hay compras por entregar, revisa cada 30 s para mostrar la cuenta apenas esté lista
-  if (d.purchases.some(p => p.status === 'pendiente')) timer = setInterval(async () => {
+  if (d.purchases.some(p => p.status === 'pendiente' || p.status === 'por_pagar')) timer = setInterval(async () => {
     if (document.activeElement && app.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return;   // no interrumpir mientras escribe
     const { data } = await db.rpc('dist_dashboard');
-    if (data && data.purchases.some(p => p.status !== 'pendiente' && d.purchases.find(q => q.code === p.code)?.status === 'pendiente')) render(db);
+    if (data && data.purchases.some(p => p.status !== d.purchases.find(q => q.code === p.code)?.status)) render(db);
   }, 30000);
 }
 
 // compra hecha: el distribuidor manda el pedido por WhatsApp a NEXORA con un toque
-function done(db, s, p) {
+function done(db, s, p, unpaid = false) {
   const dlg = document.createElement('dialog');
   dlg.className = 'welcome';
-  dlg.innerHTML = `<div class="wl-in"><span class="wl-ic" aria-hidden="true">✅</span>
-    <h2>¡Compra hecha!</h2>
+  dlg.innerHTML = `<div class="wl-in"><span class="wl-ic" aria-hidden="true">${unpaid ? '📝' : '✅'}</span>
+    <h2>${unpaid ? 'Pedido registrado' : '¡Compra hecha!'}</h2>
     <p><b>${p.qty} × ${esc(p.product_name)}</b> (${esc(p.plan_name)}) por <b>${money(p.total)}</b>. Pedido <b>${esc(p.code)}</b>.</p>
-    <p class="hint">Envíanos el pedido por WhatsApp y te pasamos la cuenta. También te aparece en "Tus cuentas" apenas esté lista.</p>
-    <a class="btn btn--p" href="${waBuy(s, p)}" target="_blank" rel="noopener" data-wa>Enviar pedido por WhatsApp</a>
-    <button class="btn btn--g" type="button" data-close>Ahora no</button></div>`;
+    <p class="hint">${unpaid ? 'Cuando tengas el dinero, envíanos el pago y el comprobante por WhatsApp. Te entregamos la cuenta apenas lo confirmemos.'
+      : 'Envíanos el pedido por WhatsApp y te pasamos la cuenta. También te aparece en "Tus cuentas" apenas esté lista.'}</p>
+    <a class="btn btn--p" href="${unpaid ? waPay(s, p) : waBuy(s, p)}" target="_blank" rel="noopener" data-wa>${unpaid ? 'Enviar pago por WhatsApp' : 'Enviar pedido por WhatsApp'}</a>
+    <button class="btn btn--g" type="button" data-close>${unpaid ? 'Pago después' : 'Ahora no'}</button></div>`;
   document.body.append(dlg);
   const close = () => { dlg.close(); };
   dlg.querySelector('[data-wa]').addEventListener('click', () => setTimeout(close, 300));

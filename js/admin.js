@@ -1,6 +1,6 @@
 // NEXORA · panel del administrador: resumen, vendedores, pedidos, comisiones, retiros y catálogo.
 import { gate, esc, fmt, fecha, pill, METHOD, why } from './panel.js';
-import { summary, catalogAdmin, suscripciones, renewalAlerts, distributors, deliveries } from './admin-extra.js?v=8';
+import { summary, catalogAdmin, suscripciones, renewalAlerts, distributors, deliveries } from './admin-extra.js?v=9';
 
 const app = document.getElementById('app');
 const TABS = [['resumen', 'Resumen'], ['entregas', 'Entregas'], ['distribuidores', 'Distribuidores'], ['pedidos', 'Pedidos'], ['suscripciones', 'Suscripciones'], ['catalogo', 'Catálogo']];
@@ -27,7 +27,7 @@ async function start() {
   const alerts = () => renewalAlerts(db, app.querySelector('#alerts'));
   alerts(); setInterval(alerts, 30 * 60 * 1000);
   const badge = async () => {
-    const { count } = await db.from('dist_purchases').select('id', { count: 'exact', head: true }).eq('status', 'pendiente');
+    const { count } = await db.from('dist_purchases').select('id', { count: 'exact', head: true }).in('status', ['pendiente', 'por_pagar']);
     const t = app.querySelector('[data-tab=entregas]'); if (t) t.textContent = count ? `Entregas (${count})` : 'Entregas';
   };
   badge(); setInterval(badge, 60 * 1000);

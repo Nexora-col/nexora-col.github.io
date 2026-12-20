@@ -2,8 +2,10 @@
 import { TILES, TOP } from './data.js';
 import { catalog } from './catalog.js';
 import { attribution, placeOrder, message as orderMessage, waLink, forgetToken, welcome } from './order.js';
+import { fmt as money, rates, adapt, retext, mountToggle, intl } from './moneda.js';
 const { SERVICES, COMBOS } = await catalog;   // precios de la base de datos (o la copia local si no responde)
-const fmt = n => '$' + Math.round(n).toLocaleString('es-CO');
+await rates; adapt(SERVICES, COMBOS);          // fuera de Colombia: precios en dólares y solo lo que funciona allá
+const fmt = money;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FINE = matchMedia('(pointer: fine)').matches;
 const $ = s => document.querySelector(s);
@@ -86,7 +88,7 @@ function select(s, user = true) {
   grid.querySelectorAll('.card').forEach(c => { const on = c.dataset.id === s.id; c.setAttribute('aria-selected', on); c.classList.toggle('on', on); });
   det.style.setProperty('--glow', s.brand);
   det.innerHTML = `<div class="det__top"><span class="halo"></span>${ico(s.id)}</div><div class="det__in">
-    <div><p class="cat">${CATS[s.cat]}</p><h3>${s.name}</h3></div><p>${s.note}</p>${OFFICIAL[s.id] && OFFICIAL[s.id][0] > minPrice(s) ? `<p class="cmp">${s.name} oficial, ${OFFICIAL[s.id][1]}: <s>${fmt(OFFICIAL[s.id][0])}</s> al mes · aquí desde <b>${fmt(minPrice(s))}</b> (ahorras ${Math.round((1 - minPrice(s) / OFFICIAL[s.id][0]) * 100)} %)</p>` : ''}
+    <div><p class="cat">${CATS[s.cat]}</p><h3>${s.name}</h3></div><p>${s.note}</p>${!intl && OFFICIAL[s.id] && OFFICIAL[s.id][0] > minPrice(s) ? `<p class="cmp">${s.name} oficial, ${OFFICIAL[s.id][1]}: <s>${fmt(OFFICIAL[s.id][0])}</s> al mes · aquí desde <b>${fmt(minPrice(s))}</b> (ahorras ${Math.round((1 - minPrice(s) / OFFICIAL[s.id][0]) * 100)} %)</p>` : ''}
     <fieldset style="border:0;margin:0;padding:0;display:grid;gap:10px"><legend class="sr">Plan de ${s.name}</legend>
     ${s.plans.map((p, j) => `<label class="opt${j ? '' : ' on'}" title="${PLAN_HELP[p[0]] || ''}"><input type="radio" name="plan" value="${j}" ${j ? '' : 'checked'}><i></i><div><b>${p[0]}</b><small>${p[1]}</small></div><span>${fmt(p[2])}</span></label>`).join('')}
     </fieldset>
@@ -122,7 +124,12 @@ search.addEventListener('input', () => { current = null; renderGrid(); });
 renderGrid();
 // la comparación del inicio usa el precio de hoy de la base de datos
 { const nf = byId('netflix'), el = document.querySelector('.hero .cmp');
-  if (el) { if (nf && minPrice(nf) < OFFICIAL.netflix[0]) el.querySelector('b').textContent = fmt(minPrice(nf)); else el.remove(); } }
+  if (el) { if (!intl && nf && minPrice(nf) < OFFICIAL.netflix[0]) el.querySelector('b').textContent = fmt(minPrice(nf)); else el.remove(); } }
+// textos fijos en dólares / PayPal para visitantes de otros países, y el botón COP / US$
+{ const nf = byId('netflix');
+  retext(document.body, nf ? [['Netflix desde $7.500', 'Netflix desde ' + fmt(minPrice(nf))]] : []);
+  if (intl) { const b = document.querySelector('.nq-box'); if (b) { b.querySelector('b').textContent = 'PayPal (dólares)'; b.querySelector('span').textContent = 'Te pasamos el link de PayPal cuando confirmemos tu pedido.'; } }
+  mountToggle(); }
 
 // ---------------------------------------------------------------- combos
 // Cajas de regalo: agrupan los combos por cuántas plataformas traen; al tocar una se abre y muestra los suyos.

@@ -523,15 +523,15 @@ let efilter = 'pendiente';
 export async function deliveries(db) {
   const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
   const { data, error } = await db.from('dist_purchases')
-    .select('id,code,product_name,plan_name,duration,days,qty,unit_price,total,client_note,status,delivery,admin_note,created_at,delivered_at,refunded_at,sellers(code,full_name,phone)')
+    .select('id,code,product_name,plan_name,duration,days,qty,unit_price,total,client_note,status,delivery,admin_note,created_at,delivered_at,refunded_at,paid_ref,paid_at,sellers(code,full_name,phone)')
     .order('created_at', { ascending: false }).limit(300);
   if (error) { v.innerHTML = `<p class="empty2">${esc(why(error))}</p>`; return; }
   const n = f => data.filter(x => f === 'todas' || x.status === f).length;
   const list = data.filter(x => efilter === 'todas' || x.status === efilter);
-  if (efilter === 'pendiente') list.reverse();   // la más antigua primero
+  if (efilter === 'pendiente' || efilter === 'por_pagar') list.reverse();   // la más antigua primero
   v.innerHTML = `<section class="card2"><h2>Entregas a distribuidores</h2>
     <p class="hint">Cuando un distribuidor compra, el saldo ya se le descontó. Escribe aquí los datos de la cuenta (correo, clave, perfil, PIN…) y le aparecen en su panel.</p>
-    <div class="chips" role="group" aria-label="Filtrar">${[['pendiente', 'Por entregar'], ['entregado', 'Entregadas'], ['reembolsado', 'Reembolsadas'], ['todas', 'Todas']]
+    <div class="chips" role="group" aria-label="Filtrar">${[['pendiente', 'Por entregar'], ['por_pagar', 'Por pagar'], ['entregado', 'Entregadas'], ['reembolsado', 'Reembolsadas'], ['cancelado', 'Canceladas'], ['todas', 'Todas']]
       .map(([k, l]) => `<button type="button" data-ef="${k}" aria-pressed="${k === efilter}">${l}<span>${n(k)}</span></button>`).join('')}</div>
     <div class="list">${list.map(p => { const wa = (p.sellers?.phone || '').replace(/\D/g, ''); return `<article class="item${p.status === 'pendiente' ? ' sus sus-pronto' : ''}" data-pid="${p.id}">
       <div class="hd"><b>${esc(p.product_name)} · ${esc(p.plan_name)}</b>${pill(p.status)}</div>
@@ -539,8 +539,12 @@ export async function deliveries(db) {
         <dt>Distribuidor</dt><dd>${esc(p.sellers?.full_name || '—')} (${esc(p.sellers?.code || '')})${wa ? ` · <a href="https://wa.me/${wa.length === 10 ? '57' + wa : wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</dd>
         <dt>Plan</dt><dd>${esc(p.duration)}${p.qty > 1 ? ` · <b>${p.qty} unidades</b>` : ''} · pagó ${fmt(p.total)}</dd>
         ${p.client_note ? `<dt>Para</dt><dd>${esc(p.client_note)}</dd>` : ''}
+        ${p.paid_at ? `<dt>Pagó aparte</dt><dd>${fecha(p.paid_at)} · ref. ${esc(p.paid_ref)}</dd>` : ''}
         ${p.delivered_at ? `<dt>Entregada</dt><dd>${fecha(p.delivered_at)}</dd>` : ''}${p.refunded_at ? `<dt>Reembolsada</dt><dd>${fecha(p.refunded_at)}</dd>` : ''}</dl>
-      ${p.status !== 'reembolsado' ? `<div class="field"><label class="hint" for="dl-${p.id}">Datos de la cuenta${p.qty > 1 ? ` (las ${p.qty})` : ''}</label>
+      ${p.status === 'por_pagar' ? `<p class="hint">Pedido <b>sin saldo</b>: entrégalo solo cuando veas el pago de ${fmt(p.total)} en tu Nequi o PayPal.</p>
+        <div class="field"><label class="hint" for="pr-${p.id}">Referencia del pago</label><input id="pr-${p.id}" data-pref maxlength="80"></div>
+        <div class="act"><button class="btn btn--ok" type="button" data-paid>Confirmar pago</button><button class="btn btn--no" type="button" data-refund>Cancelar pedido</button></div>`
+      : !['reembolsado', 'cancelado'].includes(p.status) ? `<div class="field"><label class="hint" for="dl-${p.id}">Datos de la cuenta${p.qty > 1 ? ` (las ${p.qty})` : ''}</label>
           <textarea id="dl-${p.id}" data-dl maxlength="2000" placeholder="Correo: …&#10;Clave: …&#10;Perfil: …  PIN: …">${esc(p.delivery)}</textarea></div>
         <div class="field"><label class="hint" for="dn-${p.id}">Nota para el distribuidor (opcional)</label><input id="dn-${p.id}" data-dn maxlength="200" value="${esc(p.admin_note)}"></div>
         <div class="act"><button class="btn btn--ok" type="button" data-deliver>${p.status === 'entregado' ? 'Guardar cambios' : 'Entregar'}</button>
@@ -555,10 +559,18 @@ export async function deliveries(db) {
       lock(el, true);
       const { error } = await db.rpc('admin_deliver', { p_id: id, p_delivery: t, p_note: el.querySelector('[data-dn]').value.trim() });
       error ? (lock(el, false), fail(el, error)) : deliveries(db); });
-    el.querySelector('[data-refund]')?.addEventListener('click', async () => {
-      if (!confirm('¿Reembolsar esta compra? El valor vuelve al saldo del distribuidor.')) return;
+    el.querySelector('[data-paid]')?.addEventListener('click', async () => {
+      const ref = el.querySelector('[data-pref]').value.trim();
+      if (ref.length < 3) return fail(el, new Error('Escribe la referencia del pago.'));
+      if (!confirm('¿Confirmas que ya recibiste el pago de este pedido?')) return;
       lock(el, true);
-      const { error } = await db.rpc('admin_refund_purchase', { p_id: id, p_note: el.querySelector('[data-dn]').value.trim() });
+      const { error } = await db.rpc('admin_mark_paid', { p_id: id, p_reference: ref });
+      error ? (lock(el, false), fail(el, error)) : (efilter = 'pendiente', deliveries(db)); });
+    el.querySelector('[data-refund]')?.addEventListener('click', async () => {
+      const unpaid = !!el.querySelector('[data-paid]');
+      if (!confirm(unpaid ? '¿Cancelar este pedido sin pagar?' : '¿Reembolsar esta compra? El valor vuelve al saldo del distribuidor.')) return;
+      lock(el, true);
+      const { error } = await db.rpc('admin_refund_purchase', { p_id: id, p_note: el.querySelector('[data-dn]')?.value.trim() || '' });
       error ? (lock(el, false), fail(el, error)) : deliveries(db); });
   });
 }
