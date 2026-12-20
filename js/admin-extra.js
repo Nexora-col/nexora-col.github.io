@@ -432,10 +432,16 @@ let dfilter = 'activo';
 export async function distributors(db) {
   const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
   const [s, w, st] = await Promise.all([
-    db.from('sellers').select('id,code,status,full_name,phone,city,admin_note,created_at,approved_at,profiles(email)').order('created_at', { ascending: false }),
+    db.from('sellers').select('id,code,status,full_name,phone,city,country,admin_note,created_at,approved_at,profiles(email)').order('created_at', { ascending: false }),
     db.from('wallet_moves').select('seller_id,amount,kind,reference,note,created_at').order('created_at', { ascending: false }),
-    db.from('settings').select('value').eq('key', 'descuento_distribuidor').maybeSingle(),
+    db.from('settings').select('key,value').in('key', ['descuento_distribuidor', 'tasa_usd', 'recargo_paypal', 'paypal_link']),
   ]);
+  const cfg = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
+  const tasa = +cfg.tasa_usd || 3100, rec = +cfg.recargo_paypal || 0;
+  const usd = cop => 'US$' + (cop / tasa * (1 + rec / 100)).toFixed(2);
+  const usdToCop = u => Math.round(u * tasa / (1 + rec / 100));
+  const PAIS = { CO: 'Colombia', MX: 'México', PE: 'Perú', EC: 'Ecuador', CL: 'Chile', AR: 'Argentina', VE: 'Venezuela', PA: 'Panamá', CR: 'Costa Rica', GT: 'Guatemala',
+    HN: 'Honduras', SV: 'El Salvador', DO: 'República Dominicana', BO: 'Bolivia', PY: 'Paraguay', UY: 'Uruguay', US: 'Estados Unidos', ES: 'España' };
   const e = s.error || w.error; if (e) { v.innerHTML = `<p class="empty2">${esc(why(e))}</p>`; return; }
   const bal = {}, moves = {};
   for (const m of w.data) { bal[m.seller_id] = (bal[m.seller_id] || 0) + m.amount; (moves[m.seller_id] ||= []).push(m); }
@@ -447,19 +453,24 @@ export async function distributors(db) {
   const KIND = { recarga: 'Recarga', compra: 'Compra', reembolso: 'Devolución', ajuste: 'Ajuste' };
   v.innerHTML = `<form class="card2" id="dset" novalidate><h2>Distribuidores</h2>
       <p class="hint">Saldo total que tienen cargado (plata que ya recibiste y aún no han gastado): <b>${fmt(totalBal)}</b>.</p>
-      <div class="grid2"><div class="field"><label for="d-disc">Descuento sobre el precio de tienda ($)</label><input id="d-disc" name="disc" inputmode="numeric" value="${esc(st.data?.value ?? 1000)}"></div>
-        <div class="field" style="align-self:end"><button class="btn btn--g" type="submit">Guardar descuento</button></div></div>
-      <p class="hint">El precio de distribuidor nunca baja del costo que pusiste en Catálogo.</p><p class="acc-msg" data-msg role="status"></p></form>
+      <div class="grid2"><div class="field"><label for="d-disc">Descuento sobre el precio de tienda ($)</label><input id="d-disc" name="disc" inputmode="numeric" value="${esc(cfg.descuento_distribuidor ?? 1000)}"></div>
+        <div class="field"><label for="d-pp">Tu link de PayPal (para distribuidores de otros países)</label><input id="d-pp" name="pp" maxlength="200" placeholder="https://paypal.me/tuusuario" value="${esc(cfg.paypal_link || '')}"></div>
+        <div class="field"><label for="d-tasa">Pesos por dólar que te llegan (tasa)</label><input id="d-tasa" name="tasa" inputmode="numeric" value="${tasa}"></div>
+        <div class="field"><label for="d-rec">Recargo por comisión de PayPal (%)</label><input id="d-rec" name="rec" inputmode="decimal" value="${rec}"></div></div>
+      <p class="hint">El precio de distribuidor nunca baja del costo que pusiste en Catálogo. Fuera de Colombia los precios se muestran en dólares: precio ÷ tasa + recargo. Ej: una Netflix de ${fmt(6500)} se ve como ${usd(6500)}. Pon la tasa un poco por debajo del dólar del día para cubrirte de la conversión de PayPal.</p>
+      <p class="acc-msg" data-msg role="status"></p><button class="btn btn--g" type="submit">Guardar ajustes</button></form>
     <div class="chips" role="group" aria-label="Filtrar">${['pendiente', 'activo', 'suspendido', 'rechazado', 'todos'].map(f => `<button type="button" data-df="${f}" aria-pressed="${f === dfilter}">${f === 'todos' ? 'Todos' : pill(f).replace(/<[^>]+>/g, '')}<span>${n(f)}</span></button>`).join('')}</div>
     <div class="list">${list.map(x => { const wa = x.phone.replace(/\D/g, ''); return `<article class="item" data-sid="${x.id}">
       <div class="hd"><b>${esc(x.full_name)}</b>${pill(x.status)}</div>
-      <dl><dt>Código</dt><dd><b>${esc(x.code)}</b></dd><dt>Saldo</dt><dd><b style="font-size:18px">${fmt(bal[x.id] || 0)}</b></dd>
-        <dt>WhatsApp</dt><dd><a href="https://wa.me/${wa.length === 10 ? '57' + wa : wa}" target="_blank" rel="noopener">${esc(x.phone)}</a></dd>
+      <dl><dt>Código</dt><dd><b>${esc(x.code)}</b></dd><dt>País</dt><dd>${esc(PAIS[x.country] || x.country)}</dd>
+        <dt>Saldo</dt><dd><b style="font-size:18px">${fmt(bal[x.id] || 0)}</b>${x.country !== 'CO' ? ` <span class="pn-sub">(${usd(bal[x.id] || 0)})</span>` : ''}</dd>
+        <dt>WhatsApp</dt><dd><a href="https://wa.me/${wa.length === 10 && x.country === 'CO' ? '57' + wa : wa}" target="_blank" rel="noopener">${esc(x.phone)}</a></dd>
         <dt>Correo</dt><dd>${esc(x.profiles?.email || '—')}</dd><dt>Ciudad</dt><dd>${esc(x.city || '—')}</dd>
         <dt>Solicitud</dt><dd>${fecha(x.created_at)}${x.approved_at ? ' · aprobado ' + fecha(x.approved_at) : ''}</dd>
         ${x.admin_note ? `<dt>Nota</dt><dd>${esc(x.admin_note)}</dd>` : ''}</dl>
-      ${x.status === 'activo' ? `<div class="grid2"><div class="field"><label class="hint" for="ra-${x.id}">Monto que te envió por Nequi</label><input id="ra-${x.id}" data-amt inputmode="numeric" placeholder="20000"></div>
-        <div class="field"><label class="hint" for="rr-${x.id}">Referencia del comprobante</label><input id="rr-${x.id}" data-ref maxlength="80"></div></div>
+      ${x.status === 'activo' ? `<div class="grid2"><div class="field"><label class="hint" for="ra-${x.id}">${x.country !== 'CO' ? 'Dólares que te envió por PayPal (US$)' : 'Monto que te envió por Nequi'}</label><input id="ra-${x.id}" data-amt data-usd="${x.country !== 'CO' ? 1 : ''}" inputmode="decimal" placeholder="${x.country !== 'CO' ? '20' : '20000'}">
+          ${x.country !== 'CO' ? '<p class="hint" data-conv></p>' : ''}</div>
+        <div class="field"><label class="hint" for="rr-${x.id}">Referencia del comprobante${x.country !== 'CO' ? ' (ID de transacción de PayPal)' : ''}</label><input id="rr-${x.id}" data-ref maxlength="80"></div></div>
         <div class="act"><button class="btn btn--ok" type="button" data-w="recarga">Cargar saldo</button><button class="btn btn--g" type="button" data-w="ajuste">Descontar saldo</button></div>` : ''}
       <div class="field"><label class="hint" for="sn-${x.id}">Nota (opcional; la ve si lo rechazas o suspendes)</label><input id="sn-${x.id}" data-note maxlength="200"></div>
       <div class="act">${(acts[x.status] || []).map(([st2, l, c]) => `<button class="btn ${c}" type="button" data-st="${st2}">${l}</button>`).join('')}</div>
@@ -471,10 +482,12 @@ export async function distributors(db) {
   v.querySelectorAll('[data-df]').forEach(b => b.addEventListener('click', () => { dfilter = b.dataset.df; distributors(db); }));
   const ds = v.querySelector('#dset');
   ds.addEventListener('submit', async e => { e.preventDefault();
-    const d = parseInt(String(ds.disc.value).replace(/\D/g, ''), 10);
-    if (!(d >= 0)) return fail(ds, new Error('Escribe un número.'));
-    const { error } = await db.from('settings').upsert({ key: 'descuento_distribuidor', value: d });
-    error ? fail(ds, error) : ok(ds, 'Guardado ✓'); });
+    const d = parseInt(String(ds.disc.value).replace(/\D/g, ''), 10), t = parseInt(String(ds.tasa.value).replace(/\D/g, ''), 10);
+    const r = parseFloat(String(ds.rec.value).replace(',', '.')), pp = ds.pp.value.trim();
+    if (!(d >= 0) || !(t >= 1000) || !(r >= 0 && r <= 30)) return fail(ds, new Error('Revisa los números (tasa en pesos, recargo de 0 a 30 %).'));
+    if (pp && !/^https:\/\/(www\.)?paypal\.(me|com)\//i.test(pp)) return fail(ds, new Error('El link de PayPal debe empezar por https://paypal.me/ o https://www.paypal.com/'));
+    const { error } = await db.from('settings').upsert([{ key: 'descuento_distribuidor', value: d }, { key: 'tasa_usd', value: t }, { key: 'recargo_paypal', value: r }, { key: 'paypal_link', value: pp }]);
+    error ? fail(ds, error) : (ok(ds, 'Guardado ✓'), setTimeout(() => distributors(db), 700)); });
   v.querySelectorAll('[data-sid]').forEach(el => {
     const id = el.dataset.sid;
     el.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', async () => {
@@ -482,14 +495,18 @@ export async function distributors(db) {
       lock(el, true);
       const { error } = await db.rpc('set_seller_status', { p_seller: id, p_status: b.dataset.st, p_note: el.querySelector('[data-note]').value.trim() });
       error ? (lock(el, false), fail(el, error)) : distributors(db); }));
+    const ai = el.querySelector('[data-amt]'), isUsd = !!ai?.dataset.usd;
+    const readAmt = () => isUsd ? usdToCop(parseFloat(String(ai.value).replace(',', '.')) || 0) : parseInt(String(ai.value).replace(/\D/g, ''), 10);
+    if (isUsd) ai.addEventListener('input', () => { const c = readAmt(); el.querySelector('[data-conv]').textContent = c ? `Se cargan ${fmt(c)} pesos de saldo (US$ × ${tasa} − ${rec} % de PayPal).` : ''; });
     el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', async () => {
-      const amt = parseInt(String(el.querySelector('[data-amt]').value).replace(/\D/g, ''), 10), ref = el.querySelector('[data-ref]').value.trim();
+      const amt = ai ? readAmt() : 0, ref = el.querySelector('[data-ref]').value.trim();
       if (!(amt > 0)) return fail(el, new Error('Escribe el monto.'));
       const kind = b.dataset.w, name = el.querySelector('.hd b').textContent;
-      if (kind === 'recarga' && ref.length < 3) return fail(el, new Error('Escribe la referencia del comprobante de Nequi.'));
-      if (!confirm(kind === 'recarga' ? `¿Cargar ${fmt(amt)} al saldo de ${name}? Hazlo solo si ya viste la plata en tu Nequi.` : `¿Descontar ${fmt(amt)} del saldo de ${name}?`)) return;
+      if (kind === 'recarga' && ref.length < 3) return fail(el, new Error(`Escribe la referencia del comprobante de ${isUsd ? 'PayPal' : 'Nequi'}.`));
+      const shown = isUsd ? `US$${ai.value} (${fmt(amt)})` : fmt(amt);
+      if (!confirm(kind === 'recarga' ? `¿Cargar ${shown} al saldo de ${name}? Hazlo solo si ya viste la plata en tu ${isUsd ? 'PayPal' : 'Nequi'}.` : `¿Descontar ${shown} del saldo de ${name}?`)) return;
       lock(el, true);
-      const { error } = await db.rpc('admin_wallet', { p_seller: id, p_amount: kind === 'recarga' ? amt : -amt, p_kind: kind, p_reference: ref, p_note: kind === 'ajuste' ? 'Descuento manual' : '' });
+      const { error } = await db.rpc('admin_wallet', { p_seller: id, p_amount: kind === 'recarga' ? amt : -amt, p_kind: kind, p_reference: ref, p_note: kind === 'ajuste' ? 'Descuento manual' : isUsd ? `PayPal US$${ai.value}` : '' });
       error ? (lock(el, false), fail(el, error)) : distributors(db); }));
   });
 }
