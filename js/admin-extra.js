@@ -285,44 +285,70 @@ export async function catalogAdmin(db) {
 }
 
 
-// Suscripciones: muestra órdenes confirmadas con días restantes
+// Suscripciones: una tarjeta por cada cuenta vendida y confirmada (plataforma + plan),
+// con los días reales que le quedan, calculados desde que se confirmó el pago y
+// actualizados solos cada 30s mientras esta vista está abierta.
+let susFilter = 'todas', susQ = '', susTimer = null;
+const SUS_CLASS = { vencido: 'st-cancelado', pronto: 'st-pendiente', vigente: 'st-activo' };
+const susEstado = left => left < 0 ? 'vencido' : left <= 3 ? 'pronto' : 'vigente';
+const susLabel = left => left < 0 ? `Venció hace ${-left} día${-left === 1 ? '' : 's'}`
+  : left === 0 ? 'Vence hoy' : `Quedan ${left} día${left === 1 ? '' : 's'}`;
+
 export async function suscripciones(db) {
   const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
-  const [pl, pr, orders] = await Promise.all([
-    db.from('plans').select('id,product_id,name,duration,days,price,active').order('id', { ascending: false }),
-    db.from('products').select('id,name').order('name'),
-    db.from('orders').select('id,code,customer_name,customer_phone,status,total,created_at,order_items(qty,name,plan,line_total)').eq('status', 'confirmado').order('created_at', { ascending: false }),
-  ]);
-  if (pl.error || pr.error || orders.error) { v.innerHTML = `<p class="empty2">${esc(why(pl.error || pr.error || orders.error))}</p>`; return; }
-  const products = new Map(pr.data.map(p => [p.id, p.name]));
-  const planDaysMap = new Map();
-  pl.data.forEach(p => { planDaysMap.set(p.name, planDays(p.duration)); });
-  const items = orders.data.map(o => {
-    const customer = o.customer_name || (o.customer_phone ? 'Tel: ' + o.customer_phone.substring(o.customer_phone.length - 4) : '—');
-    let planName = '—';
-    let totalDays = 0;
-    let restan = '—';
-    if (o.order_items && o.order_items.length > 0) {
-      const firstItem = o.order_items[0];
-      planName = firstItem.name || '—';
-      const pDays = planDaysMap.get(planName) || 30;
-      const creado = new Date(o.created_at);
-      const ahora = new Date();
-      const diffDias = Math.round((creado.getTime() + pDays * 86400000 - ahora.getTime()) / 86400000);
-      restan = diffDias > 0 ? 'le quedan ' + diffDias + ' días' : 'vence en ' + (-diffDias) + ' días';
-      totalDays = pDays;
-    }
-    return `<article class="item" style="border-color:rgba(255,255,255,.12);background:rgb(255 255 255/.03)">
-      <div class="hd"><b>${esc(planName)}</b></div>
-      <ul style="margin:0;padding-left:18px;font-size:13px">
-        <li>${customer}</li>
-        <li>${planName}</li>
-        <li>${totalDays} días total</li>
-        <li>${restan}</li>
-      </ul>
-      <p class="acc-msg" data-msg role="status"></p></article>`;
-  }).join('') || '<p class="empty2">No hay suscripciones activas confirmadas.</p>';
+  if (susTimer) { clearInterval(susTimer); susTimer = null; }
+  const { data: orders, error } = await db.from('orders')
+    .select('code,customer_name,customer_phone,confirmed_at,created_at,order_items(qty,name,plan)')
+    .eq('status', 'confirmado').order('created_at', { ascending: false });
+  if (error) { v.innerHTML = `<p class="empty2">${esc(why(error))}</p>`; return; }
+
+  const now = Date.now();
+  const rows = [];
+  orders.forEach(o => {
+    const start = new Date(o.confirmed_at || o.created_at);
+    const customer = o.customer_name || (o.customer_phone ? 'Tel. ' + o.customer_phone.slice(-4) : '—');
+    (o.order_items || []).forEach((it, idx) => {
+      const totalDays = planDays(it.plan);
+      const end = new Date(start.getTime() + totalDays * 86400000);
+      const left = Math.ceil((end - now) / 86400000);
+      rows.push({ key: `${o.code}-${idx}`, code: o.code, customer, platform: it.name || '—', plan: it.plan || '—', qty: it.qty, start, end, left });
+    });
+  });
+  rows.sort((a, b) => a.left - b.left);   // lo más urgente primero
+
+  const counts = { vencido: 0, pronto: 0, vigente: 0 };
+  rows.forEach(r => counts[susEstado(r.left)]++);
+  const q = susQ.toLowerCase();
+  const list = rows.filter(r => (susFilter === 'todas' || susEstado(r.left) === susFilter)
+    && (!q || `${r.code} ${r.customer} ${r.platform} ${r.plan}`.toLowerCase().includes(q)));
+
+  const chip = (k, l, n) => `<button type="button" data-sf="${k}" aria-pressed="${k === susFilter}">${l}<span>${n}</span></button>`;
   v.innerHTML = `<section class="card2"><h2>Suscripciones activas</h2>
-    <p class="hint">Órdens confirmadas con su tiempo restante calculado desde la fecha del pedido.</p>
-    <div class="list">${items}</div></section>`;
+    <p class="hint">Cada cuenta vendida con pedido confirmado: plataforma, plan y días reales que le quedan, contados desde que se confirmó el pago.</p>
+    <div class="chips" role="group" aria-label="Filtrar">${chip('vencido', 'Vencidas', counts.vencido)}${chip('pronto', 'Por vencer (≤3 días)', counts.pronto)}${chip('vigente', 'Vigentes', counts.vigente)}${chip('todas', 'Todas', rows.length)}</div>
+    <div class="field"><label class="sr" for="susq">Buscar</label><input id="susq" type="search" placeholder="Buscar por pedido, cliente o plataforma" value="${esc(susQ)}" autocomplete="off"></div>
+    <div class="list">${list.length ? list.map(r => `<article class="item" data-end="${r.end.toISOString()}">
+        <div class="hd"><b>${esc(r.platform)}</b><span class="status ${SUS_CLASS[susEstado(r.left)]}" data-countdown>${esc(susLabel(r.left))}</span></div>
+        <dl><dt>Plan</dt><dd>${esc(r.plan)}${r.qty > 1 ? ` · ${r.qty} unidades` : ''}</dd>
+          <dt>Pedido</dt><dd>${esc(r.code)}</dd>
+          <dt>Cliente</dt><dd>${esc(r.customer)}</dd>
+          <dt>Activada</dt><dd>${fecha(r.start)}</dd>
+          <dt>Vence</dt><dd>${fecha(r.end)}</dd></dl></article>`).join('')
+      : `<p class="empty2">No hay cuentas ${susFilter === 'todas' ? 'confirmadas todavía' : 'en este estado'}.</p>`}</div></section>`;
+
+  v.querySelectorAll('[data-sf]').forEach(b => b.addEventListener('click', () => { susFilter = b.dataset.sf; suscripciones(db); }));
+  const inp = v.querySelector('#susq'); let tm;
+  inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => {
+    susQ = inp.value.trim(); suscripciones(db).then(() => { const i = $v().querySelector('#susq'); i?.focus(); i?.setSelectionRange(99, 99); });
+  }, 300); });
+
+  // vuelve a calcular los días cada 30s, sin recargar, mientras siga en esta pestaña
+  susTimer = setInterval(() => {
+    if (!v.querySelector('[data-countdown]')) { clearInterval(susTimer); susTimer = null; return; }
+    const t = Date.now();
+    v.querySelectorAll('[data-end]').forEach(el => {
+      const left = Math.ceil((new Date(el.dataset.end).getTime() - t) / 86400000), span = el.querySelector('[data-countdown]');
+      span.className = `status ${SUS_CLASS[susEstado(left)]}`; span.textContent = susLabel(left);
+    });
+  }, 30000);
 }
