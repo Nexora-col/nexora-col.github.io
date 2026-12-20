@@ -450,7 +450,7 @@ export async function distributors(db) {
   const totalBal = Object.values(bal).reduce((a, x) => a + x, 0);
   const acts = { pendiente: [['activo', 'Aprobar', 'btn--ok'], ['rechazado', 'Rechazar', 'btn--no']], activo: [['suspendido', 'Suspender', 'btn--no']],
     suspendido: [['activo', 'Reactivar', 'btn--ok'], ['rechazado', 'Dar de baja', 'btn--no']], rechazado: [['activo', 'Aprobar de todas formas', 'btn--g']] };
-  const KIND = { recarga: 'Recarga', compra: 'Compra', reembolso: 'Devolución', ajuste: 'Ajuste', bono: 'Bono' };
+  const KIND = { recarga: 'Recarga', compra: 'Compra', reembolso: 'Devolución', ajuste: 'Ajuste', bono: 'Bono', retiro: 'Retiro' };
   v.innerHTML = `<form class="card2" id="dset" novalidate><h2>Distribuidores</h2>
       <p class="hint">Saldo total que tienen cargado (plata que ya recibiste y aún no han gastado): <b>${fmt(totalBal)}</b>.</p>
       <div class="grid2"><div class="field"><label for="d-disc">Descuento sobre el precio de tienda ($)</label><input id="d-disc" name="disc" inputmode="numeric" value="${esc(cfg.descuento_distribuidor ?? 1000)}"></div>
@@ -573,4 +573,41 @@ export async function deliveries(db) {
       const { error } = await db.rpc('admin_refund_purchase', { p_id: id, p_note: el.querySelector('[data-dn]')?.value.trim() || '' });
       error ? (lock(el, false), fail(el, error)) : deliveries(db); });
   });
+}
+
+// ================================================================ retiros de saldo de distribuidores
+let wfilter = 'abiertos';
+export async function withdrawals(db) {
+  const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
+  const [w, st] = await Promise.all([
+    db.from('payout_requests').select('id,amount,method,account,status,reference,admin_note,created_at,paid_at,sellers(code,full_name,phone,country)').order('id', { ascending: false }).limit(300),
+    db.from('settings').select('key,value').in('key', ['tasa_usd']),
+  ]);
+  if (w.error) { v.innerHTML = `<p class="empty2">${esc(why(w.error))}</p>`; return; }
+  const tasa = +(st.data || []).find(x => x.key === 'tasa_usd')?.value || 3100;
+  const PAYM = { nequi: 'Nequi', daviplata: 'Daviplata', transferencia: 'Transferencia', paypal: 'PayPal', binance: 'Binance (USDT)', zinli: 'Zinli' };
+  const open = x => ['solicitado', 'aprobado'].includes(x.status);
+  const n = f => w.data.filter(x => f === 'todos' || (f === 'abiertos' ? open(x) : x.status === f)).length;
+  const list = w.data.filter(x => wfilter === 'todos' || (wfilter === 'abiertos' ? open(x) : x.status === wfilter));
+  v.innerHTML = `<section class="card2"><h2>Retiros de saldo</h2>
+    <p class="hint">El saldo ya se le apartó al distribuidor. Envíale el dinero por fuera y marca el retiro como pagado con la referencia. Si lo rechazas, el saldo le vuelve.</p>
+    <div class="chips">${[['abiertos', 'Por pagar'], ['pagado', 'Pagados'], ['rechazado', 'Rechazados'], ['todos', 'Todos']].map(([k, l]) => `<button type="button" data-wf="${k}" aria-pressed="${k === wfilter}">${l}<span>${n(k)}</span></button>`).join('')}</div>
+    <div class="list">${list.map(r => `<article class="item${open(r) ? ' sus sus-pronto' : ''}" data-wid="${r.id}">
+      <div class="hd"><b>${fmt(r.amount)} · ${esc(r.sellers?.full_name || '—')}</b>${pill(r.status)}</div>
+      <dl><dt>Enviar a</dt><dd><b>${esc(PAYM[r.method] || r.method)} · ${esc(r.account)}</b>${r.sellers?.country && r.sellers.country !== 'CO' ? ` <span class="pn-sub">(≈ US$${(r.amount / tasa).toFixed(2)})</span>` : ''}</dd>
+        <dt>Distribuidor</dt><dd>${esc(r.sellers?.code || '')} · ${esc(r.sellers?.phone || '')}</dd><dt>Pedido</dt><dd>${fecha(r.created_at)}</dd>
+        ${r.reference ? `<dt>Referencia</dt><dd>${esc(r.reference)}</dd>` : ''}${r.paid_at ? `<dt>Pagado</dt><dd>${fecha(r.paid_at)}</dd>` : ''}${r.admin_note ? `<dt>Nota</dt><dd>${esc(r.admin_note)}</dd>` : ''}</dl>
+      ${open(r) ? `<div class="grid2"><div class="field"><label class="hint" for="wr-${r.id}">Referencia del comprobante</label><input id="wr-${r.id}" data-ref maxlength="80"></div>
+        <div class="field"><label class="hint" for="wn-${r.id}">Nota (opcional)</label><input id="wn-${r.id}" data-note maxlength="200"></div></div>
+        <div class="act"><button class="btn btn--ok" type="button" data-wa="pagar">Marcar pagado</button><button class="btn btn--no" type="button" data-wa="rechazar">Rechazar</button></div>` : ''}
+      <p class="acc-msg" data-msg role="status"></p></article>`).join('') || '<p class="empty2">No hay retiros aquí.</p>'}</div></section>`;
+  v.querySelectorAll('[data-wf]').forEach(b => b.addEventListener('click', () => { wfilter = b.dataset.wf; withdrawals(db); }));
+  v.querySelectorAll('[data-wid]').forEach(el => el.querySelectorAll('[data-wa]').forEach(b => b.addEventListener('click', async () => {
+    const a = b.dataset.wa, ref = el.querySelector('[data-ref]').value.trim(), note = el.querySelector('[data-note]').value.trim();
+    if (a === 'pagar' && ref.length < 3) return fail(el, new Error('Escribe la referencia del comprobante.'));
+    if (!confirm(a === 'pagar' ? '¿Confirmas que ya le enviaste este dinero?' : '¿Rechazar este retiro? El saldo le vuelve al distribuidor.')) return;
+    lock(el, true);
+    const { error } = await db.rpc('admin_withdrawal', { p_id: +el.dataset.wid, p_action: a, p_reference: ref, p_note: note });
+    error ? (lock(el, false), fail(el, error)) : withdrawals(db);
+  })));
 }

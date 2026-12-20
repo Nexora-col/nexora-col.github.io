@@ -87,7 +87,7 @@ function applyForm(db, prev) {
       <div class="field"><label for="a-city">Ciudad</label><input id="a-city" name="city" autocomplete="address-level2" maxlength="60" value="${esc(prev?.city || '')}"></div>
     </div>
     <label class="hint" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="ok" style="margin-top:3px">
-      <span>Entiendo que compro con saldo que recargo por adelantado (Nequi en Colombia, PayPal en otros países), que el saldo se usa para comprar cuentas (no se devuelve en efectivo), y que yo atiendo y le cobro a mis propios clientes.</span></label>
+      <span>Entiendo que compro con saldo que recargo por adelantado (Nequi en Colombia, PayPal en otros países), que puedo pedir el retiro del saldo que no use (los bonos solo sirven para comprar), y que yo atiendo y le cobro a mis propios clientes.</span></label>
     <p class="acc-msg" data-msg role="status"></p>
     <button class="btn btn--p" type="submit">Enviar solicitud</button>
   </form>`;
@@ -165,7 +165,9 @@ function wireCopy() {
   }));
 }
 
-const KIND = { recarga: 'Recarga', compra: 'Compra', reembolso: 'Devolución', ajuste: 'Ajuste', bono: 'Bono 🎁' };
+const KIND = { recarga: 'Recarga', compra: 'Compra', reembolso: 'Devolución', ajuste: 'Ajuste', bono: 'Bono 🎁', retiro: 'Retiro' };
+const PAYM = { nequi: 'Nequi', daviplata: 'Daviplata', transferencia: 'Transferencia bancaria', paypal: 'PayPal', binance: 'Binance (USDT)', zinli: 'Zinli' };
+const W_ST = { solicitado: 'En proceso', aprobado: 'En proceso', pagado: 'Pagado', rechazado: 'Rechazado' };
 
 function active(db, d, prices) {
   const s = d.seller;
@@ -222,6 +224,21 @@ function active(db, d, prices) {
       ${d.moves.map(m => `<tr><td>${fecha(m.created_at)}</td><td>${KIND[m.kind] || m.kind}${m.note ? `<br><small class="pn-sub">${esc(m.note)}</small>` : ''}</td>
         <td style="color:${m.amount > 0 ? '#5be39a' : '#ff8a9e'};font-weight:700">${m.amount > 0 ? '+' : ''}${money(m.amount)}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="empty2">Aún no tienes movimientos.</p>'}</details>
+
+  <form class="card2" id="wd" novalidate><h2>Retirar saldo</h2>
+    <p class="pn-sub">Puedes retirar hasta <b>${money(d.withdrawable || 0)}</b>${(d.balance || 0) > (d.withdrawable || 0) ? ' (los bonos solo sirven para comprar)' : ''}. Te enviamos el dinero a mano, normalmente el mismo día.</p>
+    ${d.withdrawals.some(w => ['solicitado', 'aprobado'].includes(w.status)) ? '<p class="hint">Tienes un retiro en proceso. Cuando lo paguemos podrás pedir otro.</p>'
+      : (d.withdrawable || 0) > 0 ? `<div class="grid2">
+        <div class="field"><label for="w-amt">¿Cuánto quieres retirar?${intl ? ' (US$)' : ''}</label><input id="w-amt" name="amt" inputmode="decimal" placeholder="${intl ? '10' : '20000'}"></div>
+        <div class="field"><label for="w-m">¿Por dónde?</label><select id="w-m" name="method">${Object.entries(PAYM).filter(([k]) => intl ? !['nequi', 'daviplata', 'transferencia'].includes(k) : k !== 'binance' && k !== 'zinli')
+          .map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div>
+        <div class="field"><label for="w-acc">Número, correo o cuenta</label><input id="w-acc" name="acc" maxlength="120" placeholder="${intl ? 'Correo de PayPal o ID de Binance' : '300 123 4567'}"></div>
+        <p class="acc-msg" data-msg role="status"></p><button class="btn btn--p" type="submit">Pedir retiro</button>`
+      : '<p class="hint">Cuando tengas saldo disponible podrás retirarlo aquí.</p>'}
+    ${d.withdrawals.length ? `<div style="overflow-x:auto"><table class="table"><thead><tr><th>Fecha</th><th>Monto</th><th>Estado</th></tr></thead><tbody>
+      ${d.withdrawals.map(w => `<tr><td>${fecha(w.created_at)}<br><small class="pn-sub">${esc(PAYM[w.method] || w.method)} · ${esc(w.account)}</small></td><td>${money(w.amount)}</td>
+        <td>${esc(W_ST[w.status] || w.status)}${w.reference ? `<br><small class="pn-sub">Ref. ${esc(w.reference)}</small>` : ''}${w.admin_note ? `<br><small class="pn-sub">${esc(w.admin_note)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  </form>
 
   <form class="card2" id="me" novalidate><h2>Tus datos</h2>
     <div class="grid2">
@@ -324,6 +341,21 @@ function active(db, d, prices) {
     done(db, s, p);
   });
   renderGrid();
+
+  const wd = app.querySelector('#wd');
+  wd.addEventListener('submit', async e => {
+    e.preventDefault(); const wm = wd.querySelector('[data-msg]'); if (!wm) return;
+    const raw = parseFloat(String(wd.amt.value).replace(intl ? ',' : /\./g, intl ? '.' : '').replace(',', '.')) || 0;
+    const cop = intl ? Math.floor(raw * usdCfg.tasa / (1 + usdCfg.recargo / 100)) : Math.round(raw);
+    if (!(cop > 0)) return say(wm, 'Escribe un monto válido.');
+    if (cop > (d.withdrawable || 0)) return say(wm, `Puedes retirar hasta ${money(d.withdrawable || 0)}.`);
+    if (wd.acc.value.trim().length < 4) return say(wm, 'Escribe a dónde te enviamos el dinero.');
+    if (!confirm(`¿Retirar ${money(cop)} por ${PAYM[wd.method.value]} a ${wd.acc.value.trim()}?`)) return;
+    wd.querySelector('[type=submit]').disabled = true;
+    const { error } = await db.rpc('dist_withdraw', { p_amount: cop, p_method: wd.method.value, p_account: wd.acc.value.trim() });
+    if (error) { wd.querySelector('[type=submit]').disabled = false; return say(wm, why(error)); }
+    render(db);
+  });
 
   const me = app.querySelector('#me'), mm = me.querySelector('[data-msg]');
   me.addEventListener('submit', async e => {
