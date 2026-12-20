@@ -2,6 +2,7 @@
 import { gate, esc, fmt, fecha, pill, why, say } from './panel.js';
 import { WA_NUMBER, NEQUI, NEQUI_TX } from './order.js';
 import { TILES } from './data.js';
+import { showPlanInfo } from './planes.js';
 
 const CATS = { streaming: 'Películas y series', tv: 'TV y fútbol', musica: 'Música', trabajo: 'Diseño y oficina', aprende: 'IA e idiomas', juegos: 'Juegos' };
 const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -315,6 +316,7 @@ function active(db, d, prices) {
       <fieldset style="border:0;margin:0;padding:0;display:grid;gap:10px"><legend class="sr">Plan de ${esc(pr.name)}</legend>
       ${pr.plans.map((x, j) => `<label class="opt${j ? '' : ' on'}"><input type="radio" name="dplan" value="${j}" ${j ? '' : 'checked'}><i></i><div><b>${esc(x.plan)}</b><small>${esc(x.duration)} · tienda ${money(x.retail)}</small></div><span>${money(x.price)}</span></label>`).join('')}
       </fieldset>
+      <button class="linkish" type="button" data-info style="justify-self:start">ⓘ ¿Qué incluye este plan?</button>
       <div class="field"><label for="d-qty">Cantidad</label><div class="dqty">
           <button class="btn btn--g" type="button" data-qty="-1" aria-label="Menos">−</button>
           <input id="d-qty" inputmode="numeric" value="1" aria-label="Cantidad">
@@ -343,9 +345,11 @@ function active(db, d, prices) {
   grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; pick(prods.find(p => p.id === c.dataset.id));
     if (matchMedia('(max-width:1100px)').matches) det.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   det.addEventListener('change', e => { if (e.target.name !== 'dplan') return; ix = +e.target.value;
-    det.querySelectorAll('.opt').forEach((o, j) => o.classList.toggle('on', j === ix)); paintTotal(); });
+    det.querySelectorAll('.opt').forEach((o, j) => o.classList.toggle('on', j === ix)); paintTotal();
+    showPlanInfo(cur.name, cur.plans[ix].plan, cur.plans[ix].duration, true); });
   det.addEventListener('input', e => { if (e.target.id !== 'd-qty') return; qty = Math.max(1, Math.min(20, parseInt(e.target.value.replace(/\D/g, ''), 10) || 1)); paintTotal(); });
   det.addEventListener('click', async e => {
+    if (e.target.closest('[data-info]')) return showPlanInfo(cur.name, cur.plans[ix].plan, cur.plans[ix].duration);
     const st = e.target.closest('[data-qty]');
     if (st) { qty = Math.max(1, Math.min(20, qty + +st.dataset.qty)); det.querySelector('#d-qty').value = qty; return paintTotal(); }
     const o = e.target.closest('[data-order]');

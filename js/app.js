@@ -3,6 +3,7 @@ import { TILES, TOP } from './data.js';
 import { catalog } from './catalog.js';
 import { attribution, placeOrder, message as orderMessage, waLink, forgetToken, welcome } from './order.js';
 import { fmt as money, rates, adapt, retext, mountToggle, intl } from './moneda.js';
+import { showPlanInfo } from './planes.js';
 const { SERVICES, COMBOS } = await catalog;   // precios de la base de datos (o la copia local si no responde)
 await rates; adapt(SERVICES, COMBOS);          // fuera de Colombia: precios en dólares y solo lo que funciona allá
 const fmt = money;
@@ -92,6 +93,7 @@ function select(s, user = true) {
     <fieldset style="border:0;margin:0;padding:0;display:grid;gap:10px"><legend class="sr">Plan de ${s.name}</legend>
     ${s.plans.map((p, j) => `<label class="opt${j ? '' : ' on'}" title="${PLAN_HELP[p[0]] || ''}"><input type="radio" name="plan" value="${j}" ${j ? '' : 'checked'}><i></i><div><b>${p[0]}</b><small>${p[1]}</small></div><span>${fmt(p[2])}</span></label>`).join('')}
     </fieldset>
+    <button class="linkish" type="button" data-info style="justify-self:start">ⓘ ¿Qué incluye este plan?</button>
     <div class="buy"><div><div class="t">Total</div><div class="p" data-price>${fmt(s.plans[0][2])}</div></div><button class="btn btn--p" type="button" data-add>Agregar al pedido</button></div></div>`;
   shown = s.plans[0][2];
   if (user && matchMedia('(max-width: 1100px)').matches) det.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
@@ -110,8 +112,10 @@ det.addEventListener('change', e => {
   const r = e.target.closest('input[name=plan]'); if (!r) return;
   planIx = +r.value; det.querySelectorAll('.opt').forEach((o, j) => o.classList.toggle('on', j === planIx));
   countTo(current.plans[planIx][2]);
+  showPlanInfo(current.name, current.plans[planIx][0], current.plans[planIx][1], true);
 });
 det.addEventListener('click', e => {
+  if (e.target.closest('[data-info]')) return showPlanInfo(current.name, current.plans[planIx][0], current.plans[planIx][1]);
   const b = e.target.closest('[data-add]'); if (!b) return;
   addPlan(current.id, planIx); fly(det.querySelector('.det__top .ico'));
   b.classList.add('is-done'); b.textContent = 'Agregado ✓';

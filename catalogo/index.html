@@ -79,6 +79,7 @@ import { TILES } from '../js/data.js';
 import { catalog } from '../js/catalog.js';
 import { attribution, placeOrder, message, waLink, forgetToken, welcome, NEQUI_TX } from '../js/order.js';
 import { fmt as money, fmtPay, rates, adapt, retext, mountToggle, payLine, intl } from '../js/moneda.js';
+import { showPlanInfo } from '../js/planes.js';
 const { SERVICES } = await catalog;
 await rates; adapt(SERVICES); retext(); mountToggle([...document.querySelectorAll('body *')].find(e => e.children.length === 0 && /Toca un logo para ver sus precios/.test(e.textContent)) || null);   // fuera de Colombia: dólares y solo lo que funciona allá
 const fmt = money;
@@ -96,7 +97,7 @@ function build(s, t) {
   const el = document.createElement('div'); el.className = 'pn'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Precios de ' + s.name);
   el.innerHTML = `<div><div class="box" style="--mix:${mix(s.brand, .42)};--x:${t.offsetLeft + t.offsetWidth / 2}px">
     <button class="x" type="button" aria-label="Cerrar">✕</button><h2>${s.name}</h2><p class="nt">${s.note}</p>
-    <div class="pl">${s.plans.map(p => `<div class="r"><span>${p[0]}<small>${p[1]}</small></span><b>${fmt(p[2])}</b><a href="${waLink(`Hola NEXORA, quiero ${s.name}: ${p[0]} (${p[1]}) por ${fmtPay(p[2])}. ${payLine(NEQUI_TX)}`)}" data-p="${s.id}" data-i="${p[3]}">Pedir</a></div>`).join('')}</div>
+    <div class="pl">${s.plans.map(p => `<div class="r"><span><button type="button" data-pinfo="${s.id}|${p[3]}" style="all:unset;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${p[0]} <span aria-hidden="true">ⓘ</span></button><small>${p[1]}</small></span><b>${fmt(p[2])}</b><a href="${waLink(`Hola NEXORA, quiero ${s.name}: ${p[0]} (${p[1]}) por ${fmtPay(p[2])}. ${payLine(NEQUI_TX)}`)}" data-p="${s.id}" data-i="${p[3]}">Pedir</a></div>`).join('')}</div>
     <p class="nq">${intl ? 'Pago por PayPal en dólares' : 'Pago por Nequi ' + NEQUI_TX} · Entrega en 15 min · Garantía todo el plan</p></div></div>`;
   tiles[end].after(el);
   el.querySelector('.x').addEventListener('click', close);
@@ -121,6 +122,12 @@ function show(t) {
   history.replaceState(null, '', '#' + s.id);
 }
 grid.addEventListener('click', e => { const t = e.target.closest('.t'); if (t) show(t); });
+// ⓘ en cada plan: explica qué incluye
+grid.addEventListener('click', e => {
+  const b = e.target.closest('[data-pinfo]'); if (!b) return;
+  const [id, ix] = b.dataset.pinfo.split('|'), s = SERVICES.find(x => x.id === id), p = s.plans.find(x => x[3] === +ix);
+  showPlanInfo(s.name, p[0], p[1]);
+});
 // Pedir: se registra el pedido (precio del servidor, vendedor del link) y luego se abre WhatsApp con el número de pedido
 grid.addEventListener('click', async e => {
   const a = e.target.closest('a[data-p]'); if (!a || a.dataset.busy) return;
