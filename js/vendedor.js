@@ -25,10 +25,11 @@ export const COUNTRIES = [['CO', 'Colombia'], ['MX', 'México'], ['PE', 'Perú']
   ['PA', 'Panamá'], ['CR', 'Costa Rica'], ['GT', 'Guatemala'], ['HN', 'Honduras'], ['SV', 'El Salvador'], ['DO', 'República Dominicana'], ['BO', 'Bolivia'],
   ['PY', 'Paraguay'], ['UY', 'Uruguay'], ['US', 'Estados Unidos'], ['ES', 'España']];
 // fuera de Colombia todo se muestra en dólares: pesos ÷ tasa, más el recargo de PayPal (el saldo se guarda en pesos)
-let money = fmt, intl = false, usdCfg = { tasa: 3100, recargo: 7, paypal: '' };
+let money = fmt, intl = false, usdCfg = { tasa: 3100, recargo: 7, paypal: '', g66: '' };
 function setMoney(d) {
   intl = !!d.seller.country && d.seller.country !== 'CO';
-  usdCfg = { tasa: +d.usd?.tasa || 3100, recargo: +d.usd?.recargo || 0, paypal: d.usd?.paypal || '' };
+  usdCfg = { tasa: +d.usd?.tasa || 3100, recargo: +d.usd?.recargo || 0, paypal: d.usd?.paypal || '',
+    g66: d.usd?.global66 && (d.usd?.global66_paises || []).includes(d.seller.country) ? d.usd.global66 : '' };
   money = intl ? cop => (cop < 0 ? '−' : '') + 'US$' + (Math.abs(cop) / usdCfg.tasa * (1 + usdCfg.recargo / 100)).toFixed(2) : fmt;
 }
 
@@ -181,7 +182,7 @@ function active(db, d, prices) {
   const quick = `<div class="chips" role="group" aria-label="Recargas sugeridas">${SUG.map(n => `<button type="button" data-sug="${n}">${showAmt(n)}${bPct && n >= bMin ? ` <span>+${bPct}%</span>` : ''}</button>`).join('')}</div>
     ${bPct ? `<p class="hint">🎁 Recarga ${showAmt(bMin)} o más y te regalamos <b>${bPct}% extra</b> de saldo.</p>` : ''}`;
   const exactTxt = q => q.currency === 'USD' ? 'US$' + (+q.exact).toFixed(2) : fmt(+q.exact);
-  const recargaTxt = q => `Hola NEXORA, soy ${s.full_name} (distribuidor ${s.code}). Hice la recarga #${q.id}: envié exactamente ${exactTxt(q)} por ${q.currency === 'USD' ? 'PayPal' : 'Nequi'}. Adjunto el comprobante.`;
+  const recargaTxt = q => `Hola NEXORA, soy ${s.full_name} (distribuidor ${s.code}). Hice la recarga #${q.id}: envié exactamente ${exactTxt(q)} por ${q.currency === 'USD' ? (usdCfg.g66 ? 'Global66 / PayPal' : 'PayPal') : 'Nequi'}. Adjunto el comprobante.`;
   const openReq = (d.recharges || []).find(q => q.status === 'pendiente');
 
   app.innerHTML = `<div><h1 class="pn-h">Hola, ${esc(s.full_name.split(' ')[0])}</h1><p class="pn-sub">Distribuidor <b>${esc(s.code)}</b> · compra a precio mayorista y vende a tu precio.</p></div>
@@ -191,7 +192,7 @@ function active(db, d, prices) {
     ${intl ? `<p class="hint">≈ ${fmt(d.balance)} pesos colombianos. Precios en dólares (US$), con la comisión de PayPal incluida.</p>` : ''}
     <details class="item" style="background:rgb(255 255 255/.03)"${openReq ? ' open' : ''}><summary style="cursor:pointer;font-weight:700">Recargar saldo</summary>
       ${openReq ? `<div style="display:grid;gap:10px;margin-top:8px">
-          <p class="pn-sub" style="margin:0">Recarga #${openReq.id}. Envía <b>exactamente</b> este monto ${openReq.currency === 'USD' ? 'por PayPal' : `al Nequi de NEXORA <b>${NEQUI_TX}</b>`}:</p>
+          <p class="pn-sub" style="margin:0">Recarga #${openReq.id}. Envía <b>exactamente</b> este monto ${openReq.currency === 'USD' ? (usdCfg.g66 ? 'por Global66 o PayPal' : 'por PayPal') : `al Nequi de NEXORA <b>${NEQUI_TX}</b>`}:</p>
           <div class="big-code" style="font-size:40px">${exactTxt(openReq)}</div>
           <p class="hint" style="margin:0">⚠️ Los últimos dígitos identifican tu pago. Si envías otro monto no lo podremos reconocer. (vence ${fecha(openReq.expires_at)})
             Se te cargan <b>${money(openReq.credit)}</b> de saldo${bPct && (openReq.currency === 'USD' ? +openReq.exact >= bMin : openReq.credit >= bMin) ? ` + ${bPct}% de bono` : ''}.</p>
@@ -199,6 +200,9 @@ function active(db, d, prices) {
             <button class="btn btn--g" type="button" data-copyamt="${openReq.currency === 'USD' ? (+openReq.exact).toFixed(2) : Math.round(openReq.exact)}">Copiar monto</button>
             ${openReq.currency === 'COP' ? '<button class="btn btn--g" type="button" data-nequi>Copiar Nequi</button>'
               : usdCfg.paypal ? `<a class="btn btn--p" href="${esc(/paypal\.me\//i.test(usdCfg.paypal) ? usdCfg.paypal.replace(/\/+$/, '') + '/' + (+openReq.exact).toFixed(2) + 'USD' : usdCfg.paypal)}" target="_blank" rel="noopener">Pagar por PayPal</a>` : ''}</div>
+          ${openReq.currency === 'USD' && usdCfg.g66 ? `<div class="item" style="background:rgb(255 255 255/.04);gap:6px"><b style="font-size:15px">Pagar desde tu banco con Global66</b>
+            <p class="hint" style="margin:0">Recarga tu app Global66 con tu banco y envía <b>exactamente ${exactTxt(openReq)}</b> a <b>${esc(usdCfg.g66)}</b>. Si te deja escribir un mensaje, pon "Recarga #${openReq.id}".</p>
+            <button class="btn btn--g" type="button" data-copyg66="${esc(usdCfg.g66)}">Copiar cuenta Global66</button></div>` : ''}
           <a class="btn btn--ok" href="https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(recargaTxt(openReq))}" target="_blank" rel="noopener">Ya pagué: enviar comprobante por WhatsApp</a>
           <button class="linkish" type="button" data-cancelreq="${openReq.id}">Cancelar esta recarga</button></div>`
       : `${quick}
@@ -258,6 +262,9 @@ function active(db, d, prices) {
   wireCopy(); wireCancel(db);
   app.querySelector('[data-nequi]')?.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(NEQUI); e.target.textContent = 'Copiado ✓'; } catch { e.target.textContent = NEQUI; }
+  });
+  app.querySelector('[data-copyg66]')?.addEventListener('click', async e => {
+    try { await navigator.clipboard.writeText(e.target.dataset.copyg66); e.target.textContent = 'Copiado ✓'; } catch { e.target.textContent = e.target.dataset.copyg66; }
   });
   app.querySelector('[data-copyamt]')?.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(e.target.dataset.copyamt); e.target.textContent = 'Copiado ✓'; } catch { e.target.textContent = e.target.dataset.copyamt; }

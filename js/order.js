@@ -1,7 +1,7 @@
 // NEXORA · pedidos: vendedor del link (?v=CÓDIGO), registro del pedido en la base de datos y mensaje de WhatsApp
 import config from '../supabase-config.js';
 import { sb } from './sb.js';
-import { fmt as money, fmtPay, payLine, intl, paypal } from './moneda.js';
+import { fmt as money, fmtPay, payLine, intl, paypal, g66 } from './moneda.js';
 
 export const WA_NUMBER = '573154686292';
 export const NEQUI = '3028557124', NEQUI_TX = '302 855 7124';
@@ -63,8 +63,9 @@ export function welcome({ code, total, text }) {
   d.innerHTML = `<div class="wl-in">
     <span class="wl-ic" aria-hidden="true">👋</span>
     <h2 id="bienvenida-h">¡Bienvenid@ a NEXORA!</h2>
-    <p>Recibimos tu pedido${code ? ` <b>${esc(code)}</b>` : ''} por <b>${fmtPay(total)}</b>. Cuando te confirmemos por WhatsApp, ${intl ? 'paga por PayPal' : 'paga a este Nequi'}:</p>
-    ${intl ? `<div class="wl-nq"><small>PayPal NEXORA</small><b>Pago en dólares</b>${paypal() ? `<a href="${esc(paypal())}" target="_blank" rel="noopener" style="color:inherit">Abrir PayPal</a>` : '<span>Te pasamos el link por WhatsApp</span>'}</div>`
+    <p>Recibimos tu pedido${code ? ` <b>${esc(code)}</b>` : ''} por <b>${fmtPay(total)}</b>. Cuando te confirmemos por WhatsApp, ${intl ? (g66() ? 'paga por Global66 o PayPal' : 'paga por PayPal') : 'paga a este Nequi'}:</p>
+    ${intl ? `${g66() ? `<div class="wl-nq"><small>Global66 NEXORA · desde tu banco</small><b>${esc(g66())}</b><span>Envíalo desde tu app Global66</span></div>` : ''}
+      <div class="wl-nq"><small>PayPal NEXORA</small><b>Pago en dólares</b>${paypal() ? `<a href="${esc(paypal())}" target="_blank" rel="noopener" style="color:inherit">Abrir PayPal</a>` : '<span>Te pasamos el link por WhatsApp</span>'}</div>`
       : `<div class="wl-nq"><small>Nequi NEXORA</small><b>${NEQUI_TX}</b><button type="button" data-copy>Copiar número</button></div>`}
     <p class="hint">Envíanos la captura del pago en el chat y recibes tu acceso en 15 minutos.</p>
     <a class="btn btn--p" href="${waLink(text)}">Abrir WhatsApp</a>

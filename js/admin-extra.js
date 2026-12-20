@@ -434,7 +434,7 @@ export async function distributors(db) {
   const [s, w, st] = await Promise.all([
     db.from('sellers').select('id,code,status,full_name,phone,city,country,admin_note,created_at,approved_at,profiles(email)').order('created_at', { ascending: false }),
     db.from('wallet_moves').select('seller_id,amount,kind,reference,note,created_at').order('created_at', { ascending: false }),
-    db.from('settings').select('key,value').in('key', ['descuento_distribuidor', 'tasa_usd', 'recargo_paypal', 'paypal_link', 'bono_pct', 'bono_min_cop', 'bono_min_usd']),
+    db.from('settings').select('key,value').in('key', ['descuento_distribuidor', 'tasa_usd', 'recargo_paypal', 'paypal_link', 'bono_pct', 'bono_min_cop', 'bono_min_usd', 'global66']),
   ]);
   const rq = await db.from('recharge_requests').select('id,currency,exact,credit,status,created_at,expires_at,sellers(code,full_name,phone,country)').eq('status', 'pendiente').order('created_at');
   const reqs = (rq.data || []).filter(q => new Date(q.expires_at) > new Date());
@@ -460,7 +460,7 @@ export async function distributors(db) {
       <p class="hint">Apruébala <b>solo si ves en tu ${'Nequi o PayPal'} un ingreso de exactamente ese monto</b>, recibido después de la hora de la solicitud. No te fíes de capturas: revisa tu propia app. Cada referencia solo sirve una vez.</p>
       <div class="list">${reqs.map(q => `<article class="item sus sus-pronto" data-rq="${q.id}">
         <div class="hd"><b>${exactTxt(q)} · ${esc(q.sellers?.full_name || '—')}</b><span class="status st-pendiente">#${q.id}</span></div>
-        <dl><dt>Busca en</dt><dd><b>${q.currency === 'USD' ? 'PayPal' : 'Nequi'}</b>: ingreso de <b>exactamente ${exactTxt(q)}</b> desde ${fecha(q.created_at)}</dd>
+        <dl><dt>Busca en</dt><dd><b>${q.currency === 'USD' ? (cfg.global66 && ['MX', 'PE', 'CL', 'AR', 'EC'].includes(q.sellers?.country) ? 'PayPal o Global66' : 'PayPal') : 'Nequi'}</b>: ingreso de <b>exactamente ${exactTxt(q)}</b> desde ${fecha(q.created_at)}</dd>
           <dt>Se carga</dt><dd>${fmt(q.credit)} de saldo${q.currency === 'USD' ? ` (US$ × ${tasa} − ${rec} %)` : ''}</dd><dt>Vence</dt><dd>${fecha(q.expires_at)}</dd></dl>
         <div class="grid2"><div class="field"><label class="hint" for="rqr-${q.id}">Referencia del ingreso (de tu app)</label><input id="rqr-${q.id}" data-rqref maxlength="80"></div>
           <div class="field"><label class="hint" for="rqn-${q.id}">Nota (opcional)</label><input id="rqn-${q.id}" data-rqnote maxlength="200"></div></div>
@@ -475,6 +475,7 @@ export async function distributors(db) {
       <p class="hint">Saldo total que tienen cargado (plata que ya recibiste y aún no han gastado): <b>${fmt(totalBal)}</b>.</p>
       <div class="grid2"><div class="field"><label for="d-disc">Descuento sobre el precio de tienda ($)</label><input id="d-disc" name="disc" inputmode="numeric" value="${esc(cfg.descuento_distribuidor ?? 1000)}"></div>
         <div class="field"><label for="d-pp">Tu link de PayPal (para distribuidores de otros países)</label><input id="d-pp" name="pp" maxlength="200" placeholder="https://paypal.me/tuusuario" value="${esc(cfg.paypal_link || '')}"></div>
+        <div class="field"><label for="d-g66">Tu cuenta Global66 (correo o usuario; para México, Perú, Chile, Argentina y Ecuador)</label><input id="d-g66" name="g66" maxlength="120" placeholder="tucorreo@gmail.com" value="${esc(cfg.global66 || '')}"></div>
         <div class="field"><label for="d-tasa">Pesos por dólar que te llegan (tasa)</label><input id="d-tasa" name="tasa" inputmode="numeric" value="${tasa}"></div>
         <div class="field"><label for="d-rec">Recargo por comisión de PayPal (%)</label><input id="d-rec" name="rec" inputmode="decimal" value="${rec}"></div>
         <div class="field"><label for="d-bp">Bono por recarga grande (%, 0 = sin bono)</label><input id="d-bp" name="bp" inputmode="decimal" value="${cfg.bono_pct ?? 5}"></div>
@@ -526,7 +527,7 @@ export async function distributors(db) {
     if (!(bp >= 0 && bp <= 30) || !(bm >= 0) || !(bu >= 0)) return fail(ds, new Error('Revisa el bono (0 a 30 %) y los mínimos.'));
     if (!(d >= 0) || !(t >= 1000) || !(r >= 0 && r <= 30)) return fail(ds, new Error('Revisa los números (tasa en pesos, recargo de 0 a 30 %).'));
     if (pp && !/^https:\/\/(www\.)?paypal\.(me|com)\//i.test(pp)) return fail(ds, new Error('El link de PayPal debe empezar por https://paypal.me/ o https://www.paypal.com/'));
-    const { error } = await db.from('settings').upsert([{ key: 'descuento_distribuidor', value: d }, { key: 'tasa_usd', value: t }, { key: 'recargo_paypal', value: r }, { key: 'paypal_link', value: pp }, { key: 'bono_pct', value: bp }, { key: 'bono_min_cop', value: bm }, { key: 'bono_min_usd', value: bu }]);
+    const { error } = await db.from('settings').upsert([{ key: 'descuento_distribuidor', value: d }, { key: 'tasa_usd', value: t }, { key: 'recargo_paypal', value: r }, { key: 'paypal_link', value: pp }, { key: 'bono_pct', value: bp }, { key: 'bono_min_cop', value: bm }, { key: 'bono_min_usd', value: bu }, { key: 'global66', value: ds.g66.value.trim() }]);
     error ? fail(ds, error) : (ok(ds, 'Guardado ✓'), setTimeout(() => distributors(db), 700)); });
   v.querySelectorAll('[data-sid]').forEach(el => {
     const id = el.dataset.sid;

@@ -20,8 +20,13 @@ const saved = (() => { try { return localStorage.getItem(KEY); } catch { return 
 const asked = (new URLSearchParams(location.search).get('moneda') || '').toUpperCase();
 export let cur = CURRENCIES[asked] ? asked : CURRENCIES[saved] ? saved : byTz;
 export const intl = cur !== 'COP';   // fuera de Colombia: pago por PayPal en dólares
+// país del visitante (para ofrecer Global66 donde funciona): por la zona horaria o, si eligió moneda, por la moneda
+const C_TZ = [[/Mexico|Cancun|Merida|Monterrey|Chihuahua|Tijuana|Hermosillo|Mazatlan|Matamoros|Ojinaga|Bahia_Banderas/, 'MX'], [/Lima/, 'PE'],
+  [/Santiago|Punta_Arenas/, 'CL'], [/Argentina|Buenos_Aires/, 'AR'], [/Guayaquil|Galapagos/, 'EC'], [/Bogota/, 'CO']];
+const C_CUR = { MXN: 'MX', PEN: 'PE', CLP: 'CL', ARS: 'AR', COP: 'CO' };
+export const country = C_CUR[cur] || (C_TZ.find(([re]) => re.test(tz)) || [0, ''])[1];
 
-let R = { tasa: 3100, recargo: 7, paypal: '', solo_colombia: ['netflix'] }, FX = null;
+let R = { tasa: 3100, recargo: 7, paypal: '', solo_colombia: ['netflix'], global66: '', global66_paises: [] }, FX = null;
 // tasas de NEXORA (pesos por dólar) + cambio del dólar a la moneda local (se guarda 12 horas)
 export const rates = (async () => {
   const jobs = [];
@@ -51,9 +56,13 @@ function fmtLocal(n) {
 }
 export const fmt = n => !intl ? fmtCOP(n) : cur === 'USD' ? fmtUSD(n) : fmtLocal(n);
 // total para mensajes: en moneda local se agrega lo que se paga de verdad en dólares
-export const fmtPay = n => !intl || cur === 'USD' ? fmt(n) : `${fmtLocal(n)} (pagas ${fmtUSD(n)} por PayPal)`;
+export const fmtPay = n => !intl || cur === 'USD' ? fmt(n) : `${fmtLocal(n)} (pagas ${fmtUSD(n)})`;
 export const paypal = () => R.paypal || '';
-export const payLine = nequiTx => intl ? `Pago por PayPal${paypal() ? ` (${paypal()})` : ''}, en dólares.` : `Pago por Nequi al ${nequiTx}.`;
+// Global66: solo si está configurado y el visitante es de un país donde funciona
+export const g66 = () => intl && R.global66 && (R.global66_paises || []).includes(country) ? R.global66 : '';
+export const payLine = nequiTx => !intl ? `Pago por Nequi al ${nequiTx}.`
+  : g66() ? `Pago por Global66 desde mi banco (a ${g66()}) o por PayPal${paypal() ? ` (${paypal()})` : ''}, en dólares.`
+  : `Pago por PayPal${paypal() ? ` (${paypal()})` : ''}, en dólares.`;
 
 // Fuera de Colombia, de las plataformas marcadas solo se ofrece la pantalla internacional (y se quitan los combos que no aplican)
 export function adapt(SERVICES, COMBOS = []) {
@@ -92,7 +101,7 @@ export function mountToggle(after = null) {
   if (after) d.style.cssText = 'position:static;width:max-content;margin:12px auto 0;text-align:center';
   d.innerHTML = `<select aria-label="Moneda de los precios">${Object.entries(CURRENCIES).map(([k, [f, , name]]) =>
     `<option value="${k}"${k === cur ? ' selected' : ''}>${f} ${k} · ${name}</option>`).join('')}</select>
-    ${intl ? `<small>${cur === 'USD' ? 'Pagas en dólares por PayPal' : 'Precio aproximado · pagas en dólares por PayPal'}</small>` : ''}`;
+    ${intl ? `<small>${cur === 'USD' ? '' : 'Precio aproximado · '}pagas en dólares por ${g66() ? 'Global66 o PayPal' : 'PayPal'}</small>` : ''}`;
   d.querySelector('select').addEventListener('change', e => {
     try { localStorage.setItem(KEY, e.target.value); } catch {}
     const u = new URL(location.href); u.searchParams.delete('moneda'); location.href = u.href;
