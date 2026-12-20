@@ -358,3 +358,71 @@ export async function suscripciones(db) {
     v.querySelectorAll('[data-end]').forEach(el => susPaint(el, Math.ceil((new Date(el.dataset.end).getTime() - t) / 86400000)));
   }, 30000);
 }
+
+// ================================================================ avisos de renovación
+// Al abrir el panel (y cada 30 min si sigue abierto) muestra las cuentas a las que les quedan
+// 2 días o menos, para preguntarle al cliente si va a renovar. Con permiso, también manda una
+// notificación al celular. «Ya pregunté» la oculta en este dispositivo.
+const AVISO_DIAS = 2, SEEN = 'nexora-avisos-vistos', NOTIF = 'nexora-aviso-notif';
+const readLS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const writeLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const cuando = left => left === 0 ? 'hoy' : left === 1 ? 'mañana' : `en ${left} días`;
+
+async function showNotif(title, body) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.register('../sw.js'); await navigator.serviceWorker.ready;
+      return reg.showNotification(title, { body, icon: '../assets/marca/icono-180.png', badge: '../assets/marca/icono-180.png', tag: 'nexora-renovar' });
+    }
+    new Notification(title, { body, icon: '../assets/marca/icono-180.png' });
+  } catch (e) { console.warn(e); }
+}
+
+export async function renewalAlerts(db, box) {
+  if (!box) return;
+  const { data, error } = await db.from('orders').select('code,customer_name,customer_phone,confirmed_at,created_at,order_items(name,plan)').eq('status', 'confirmado');
+  if (error) return;
+  const now = Date.now(), seen = readLS(SEEN, {}), due = [];
+  for (const o of data) {
+    const start = new Date(o.confirmed_at || o.created_at).getTime();
+    (o.order_items || []).forEach((it, i) => {
+      const end = start + planDays(it.plan) * 864e5, left = Math.ceil((end - now) / 864e5);
+      const key = `${o.code}-${i}-${new Date(end).toISOString().slice(0, 10)}`;
+      if (left >= 0 && left <= AVISO_DIAS && !seen[key])
+        due.push({ key, left, code: o.code, platform: it.name || '—', plan: it.plan || '', customer: o.customer_name || '', phone: (o.customer_phone || '').replace(/\D/g, '') });
+    });
+  }
+  due.sort((a, b) => a.left - b.left);
+  if (!due.length) { box.innerHTML = ''; return; }
+
+  const canAsk = 'Notification' in window && Notification.permission === 'default';
+  const wa = d => { const n = d.phone.length === 10 ? '57' + d.phone : d.phone;
+    const t = `Hola${d.customer ? ' ' + d.customer : ''}, te escribimos de NEXORA: tu ${d.platform} (${d.plan.split(' · ')[0]}) vence ${cuando(d.left)}. ¿Quieres renovarlo?`;
+    return `https://wa.me/${n}?text=${encodeURIComponent(t)}`; };
+  box.innerHTML = `<section class="card2" style="border-color:rgb(255 90 120/.6)">
+    <div class="row2" style="justify-content:space-between"><h2>🔔 Pregunta si van a renovar</h2>
+      ${canAsk ? '<button class="btn btn--g" type="button" data-notif>Activar notificaciones</button>' : ''}</div>
+    <p class="pn-sub">${due.length} cuenta${due.length === 1 ? '' : 's'} vence${due.length === 1 ? '' : 'n'} en ${AVISO_DIAS} días o menos.</p>
+    <div class="list">${due.map(d => `<article class="item sus sus-urgente" data-key="${esc(d.key)}">
+      <div class="hd"><b>${esc(d.platform)}</b><span class="status st-cancelado">${d.left === 0 ? 'Vence hoy' : `Quedan ${d.left} día${d.left === 1 ? '' : 's'}`}</span></div>
+      <dl><dt>Plan</dt><dd>${esc(d.plan)}</dd><dt>Pedido</dt><dd>${esc(d.code)}</dd><dt>Cliente</dt><dd>${esc(d.customer || '—')}</dd></dl>
+      <div class="act">${d.phone ? `<a class="btn btn--ok" href="${wa(d)}" target="_blank" rel="noopener">Escribirle por WhatsApp</a>` : ''}
+        <button class="btn btn--g" type="button" data-seen>Ya pregunté</button></div></article>`).join('')}</div></section>`;
+
+  box.querySelectorAll('[data-seen]').forEach(b => b.addEventListener('click', () => {
+    const el = b.closest('[data-key]'), s = readLS(SEEN, {}); s[el.dataset.key] = Date.now(); writeLS(SEEN, s);
+    el.remove(); if (!box.querySelector('[data-key]')) box.innerHTML = '';
+  }));
+  box.querySelector('[data-notif]')?.addEventListener('click', async e => {
+    const r = await Notification.requestPermission(); e.currentTarget.remove();
+    if (r === 'granted') showNotif('NEXORA · avisos activados', 'Te avisaremos cuando a una cuenta le queden 2 días.');
+  });
+
+  // una notificación por día con la lista del momento
+  const today = new Date().toISOString().slice(0, 10), last = readLS(NOTIF, {});
+  if (last.day !== today || last.n !== due.length) {
+    writeLS(NOTIF, { day: today, n: due.length });
+    showNotif(`NEXORA · ${due.length} por renovar`, due.map(d => `${d.platform} (${d.code}) vence ${cuando(d.left)}`).join(' · '));
+  }
+}

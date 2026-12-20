@@ -1,6 +1,6 @@
 // NEXORA · panel del administrador: resumen, vendedores, pedidos, comisiones, retiros y catálogo.
 import { gate, esc, fmt, fecha, pill, METHOD, why } from './panel.js';
-import { summary, commissions, payouts, catalogAdmin, suscripciones, planDays } from './admin-extra.js?v=4';
+import { summary, commissions, payouts, catalogAdmin, suscripciones, planDays, renewalAlerts } from './admin-extra.js?v=5';
 
 const app = document.getElementById('app');
 const TABS = [['resumen', 'Resumen'], ['vendedores', 'Vendedores'], ['pedidos', 'Pedidos'], ['comisiones', 'Comisiones'], ['retiros', 'Retiros'], ['catalogo', 'Catálogo'], ['suscripciones', 'Suscripciones']];
@@ -15,6 +15,7 @@ async function start() {
     return;
   }
   app.innerHTML = `<div><h1 class="pn-h">Administración</h1></div>
+    <div id="alerts"></div>
     <div class="pn-tabs" role="tablist">${TABS.map(([k, v], i) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${i === 0}">${v}</button>`).join('')}</div>
     <div id="view"></div>`;
   const views = { resumen: summary, vendedores: sellers, pedidos: orders, comisiones: commissions, retiros: payouts, catalogo: catalogAdmin, suscripciones: suscripciones };
@@ -23,6 +24,8 @@ async function start() {
     views[t.dataset.tab](db);
   }));
   summary(db);
+  const alerts = () => renewalAlerts(db, app.querySelector('#alerts'));
+  alerts(); setInterval(alerts, 30 * 60 * 1000);
 }
 
 // ---------------------------------------------------------------- pedidos
