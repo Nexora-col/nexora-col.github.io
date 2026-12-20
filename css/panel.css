@@ -55,3 +55,12 @@ body.pn{min-height:100dvh;-webkit-tap-highlight-color:transparent}
 .pn-top .out{flex:none}
 @media (max-width:520px){.pn-top .who{font-size:0}.pn-top .who b{font-size:14px;max-width:38vw;overflow:hidden;text-overflow:ellipsis}}
 .item .note-in label{white-space:normal}
+/* Suscripciones: la tarjeta cambia de color según los días que quedan */
+.sus{border-left-width:6px;transition:background .3s,border-color .3s}
+.sus-vigente{border-color:rgb(91 227 154/.55)}
+.sus-pronto{border-color:rgb(255 207 107/.75);background:rgb(255 207 107/.07)}
+.sus-urgente{border-color:rgb(255 90 120/.8);background:rgb(255 90 120/.09)}
+.sus-vencido{border-color:#ff5a78;background:rgb(255 90 120/.16)}
+.sus-bar{height:6px;border-radius:99px;background:rgb(255 255 255/.08);overflow:hidden}
+.sus-bar i{display:block;height:100%;border-radius:inherit;background:#5be39a;transition:width .3s}
+.sus-pronto .sus-bar i{background:#ffcf6b}.sus-urgente .sus-bar i,.sus-vencido .sus-bar i{background:#ff5a78}

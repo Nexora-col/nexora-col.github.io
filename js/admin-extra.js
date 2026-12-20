@@ -289,10 +289,18 @@ export async function catalogAdmin(db) {
 // con los días reales que le quedan, calculados desde que se confirmó el pago y
 // actualizados solos cada 30s mientras esta vista está abierta.
 let susFilter = 'todas', susQ = '', susTimer = null;
-const SUS_CLASS = { vencido: 'st-cancelado', pronto: 'st-pendiente', vigente: 'st-activo' };
-const susEstado = left => left < 0 ? 'vencido' : left <= 3 ? 'pronto' : 'vigente';
+// verde: más de 7 días · amarillo: 4 a 7 · rojo: 3 o menos · rojo fuerte: vencida
+const SUS_CLASS = { vencido: 'st-cancelado', urgente: 'st-cancelado', pronto: 'st-pendiente', vigente: 'st-activo' };
+const susEstado = left => left < 0 ? 'vencido' : left <= 3 ? 'urgente' : left <= 7 ? 'pronto' : 'vigente';
 const susLabel = left => left < 0 ? `Venció hace ${-left} día${-left === 1 ? '' : 's'}`
   : left === 0 ? 'Vence hoy' : `Quedan ${left} día${left === 1 ? '' : 's'}`;
+const susPct = (left, total) => Math.max(0, Math.min(100, Math.round(left / total * 100)));
+function susPaint(el, left) {
+  const st = susEstado(left), span = el.querySelector('[data-countdown]'), bar = el.querySelector('.sus-bar i');
+  el.className = `item sus sus-${st}`;
+  span.className = `status ${SUS_CLASS[st]}`; span.textContent = susLabel(left);
+  if (bar) bar.style.width = susPct(left, +el.dataset.total) + '%';
+}
 
 export async function suscripciones(db) {
   const v = $v(); v.innerHTML = '<p class="pn-sub">Cargando…</p>';
@@ -311,12 +319,12 @@ export async function suscripciones(db) {
       const totalDays = planDays(it.plan);
       const end = new Date(start.getTime() + totalDays * 86400000);
       const left = Math.ceil((end - now) / 86400000);
-      rows.push({ key: `${o.code}-${idx}`, code: o.code, customer, platform: it.name || '—', plan: it.plan || '—', qty: it.qty, start, end, left });
+      rows.push({ code: o.code, customer, platform: it.name || '—', plan: it.plan || '—', qty: it.qty, start, end, left, totalDays });
     });
   });
   rows.sort((a, b) => a.left - b.left);   // lo más urgente primero
 
-  const counts = { vencido: 0, pronto: 0, vigente: 0 };
+  const counts = { vencido: 0, urgente: 0, pronto: 0, vigente: 0 };
   rows.forEach(r => counts[susEstado(r.left)]++);
   const q = susQ.toLowerCase();
   const list = rows.filter(r => (susFilter === 'todas' || susEstado(r.left) === susFilter)
@@ -325,10 +333,11 @@ export async function suscripciones(db) {
   const chip = (k, l, n) => `<button type="button" data-sf="${k}" aria-pressed="${k === susFilter}">${l}<span>${n}</span></button>`;
   v.innerHTML = `<section class="card2"><h2>Suscripciones activas</h2>
     <p class="hint">Cada cuenta vendida con pedido confirmado: plataforma, plan y días reales que le quedan, contados desde que se confirmó el pago.</p>
-    <div class="chips" role="group" aria-label="Filtrar">${chip('vencido', 'Vencidas', counts.vencido)}${chip('pronto', 'Por vencer (≤3 días)', counts.pronto)}${chip('vigente', 'Vigentes', counts.vigente)}${chip('todas', 'Todas', rows.length)}</div>
+    <div class="chips" role="group" aria-label="Filtrar">${chip('vencido', 'Vencidas', counts.vencido)}${chip('urgente', 'Urgentes (≤3 días)', counts.urgente)}${chip('pronto', 'Por vencer (4–7 días)', counts.pronto)}${chip('vigente', 'Vigentes', counts.vigente)}${chip('todas', 'Todas', rows.length)}</div>
     <div class="field"><label class="sr" for="susq">Buscar</label><input id="susq" type="search" placeholder="Buscar por pedido, cliente o plataforma" value="${esc(susQ)}" autocomplete="off"></div>
-    <div class="list">${list.length ? list.map(r => `<article class="item" data-end="${r.end.toISOString()}">
+    <div class="list">${list.length ? list.map(r => `<article class="item sus sus-${susEstado(r.left)}" data-end="${r.end.toISOString()}" data-total="${r.totalDays}">
         <div class="hd"><b>${esc(r.platform)}</b><span class="status ${SUS_CLASS[susEstado(r.left)]}" data-countdown>${esc(susLabel(r.left))}</span></div>
+        <div class="sus-bar" aria-hidden="true"><i style="width:${susPct(r.left, r.totalDays)}%"></i></div>
         <dl><dt>Plan</dt><dd>${esc(r.plan)}${r.qty > 1 ? ` · ${r.qty} unidades` : ''}</dd>
           <dt>Pedido</dt><dd>${esc(r.code)}</dd>
           <dt>Cliente</dt><dd>${esc(r.customer)}</dd>
@@ -346,9 +355,6 @@ export async function suscripciones(db) {
   susTimer = setInterval(() => {
     if (!v.querySelector('[data-countdown]')) { clearInterval(susTimer); susTimer = null; return; }
     const t = Date.now();
-    v.querySelectorAll('[data-end]').forEach(el => {
-      const left = Math.ceil((new Date(el.dataset.end).getTime() - t) / 86400000), span = el.querySelector('[data-countdown]');
-      span.className = `status ${SUS_CLASS[susEstado(left)]}`; span.textContent = susLabel(left);
-    });
+    v.querySelectorAll('[data-end]').forEach(el => susPaint(el, Math.ceil((new Date(el.dataset.end).getTime() - t) / 86400000)));
   }, 30000);
 }
