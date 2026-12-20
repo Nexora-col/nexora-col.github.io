@@ -233,7 +233,7 @@ function active(db, d, prices) {
       : '<p class="empty2">Aún no tienes movimientos.</p>'}</details>
 
   <form class="card2" id="wd" novalidate><h2>Retirar saldo</h2>
-    <p class="pn-sub">Puedes retirar hasta <b>${money(d.withdrawable || 0)}</b>${(d.balance || 0) > (d.withdrawable || 0) ? ' (los bonos solo sirven para comprar)' : ''}. Te enviamos el dinero a mano, normalmente el mismo día.</p>
+    <p class="pn-sub">Puedes retirar hasta <b>${money(d.withdrawable || 0)}</b>${(d.balance || 0) > (d.withdrawable || 0) ? ' (los bonos solo sirven para comprar, y lo que recargues se puede retirar 7 días después)' : ''}. Te enviamos el dinero a mano, normalmente el mismo día.</p>
     ${d.withdrawals.some(w => ['solicitado', 'aprobado'].includes(w.status)) ? '<p class="hint">Tienes un retiro en proceso. Cuando lo paguemos podrás pedir otro.</p>'
       : (d.withdrawable || 0) > 0 ? `<div class="grid2">
         <div class="field"><label for="w-amt">¿Cuánto quieres retirar?${intl ? ' (US$)' : ''}</label><input id="w-amt" name="amt" inputmode="decimal" placeholder="${intl ? '10' : '20000'}"></div>

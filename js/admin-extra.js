@@ -438,6 +438,8 @@ export async function distributors(db) {
   ]);
   const rq = await db.from('recharge_requests').select('id,currency,exact,credit,status,created_at,expires_at,sellers(code,full_name,phone,country)').eq('status', 'pendiente').order('created_at');
   const reqs = (rq.data || []).filter(q => new Date(q.expires_at) > new Date());
+  const ra = await db.from('recharge_requests').select('id,currency,exact,credit,reference,resolved_at,sellers(full_name)').eq('status', 'aprobada')
+    .gt('resolved_at', new Date(Date.now() - 14 * 864e5).toISOString()).order('resolved_at', { ascending: false });
   const cfg = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
   const tasa = +cfg.tasa_usd || 3100, rec = +cfg.recargo_paypal || 0;
   const usd = cop => 'US$' + (cop / tasa * (1 + rec / 100)).toFixed(2);
@@ -463,7 +465,12 @@ export async function distributors(db) {
         <div class="grid2"><div class="field"><label class="hint" for="rqr-${q.id}">Referencia del ingreso (de tu app)</label><input id="rqr-${q.id}" data-rqref maxlength="80"></div>
           <div class="field"><label class="hint" for="rqn-${q.id}">Nota (opcional)</label><input id="rqn-${q.id}" data-rqnote maxlength="200"></div></div>
         <div class="act"><button class="btn btn--ok" type="button" data-rqa="aprobar">Lo vi en mi app: aprobar</button><button class="btn btn--no" type="button" data-rqa="rechazar">Rechazar</button></div>
-        <p class="acc-msg" data-msg role="status"></p></article>`).join('') || '<p class="empty2">No hay recargas pendientes. Los distribuidores las piden desde su panel.</p>'}</div></section>
+        <p class="acc-msg" data-msg role="status"></p></article>`).join('') || '<p class="empty2">No hay recargas pendientes. Los distribuidores las piden desde su panel.</p>'}</div>
+      ${(ra.data || []).length ? `<details><summary class="hint" style="cursor:pointer">Aprobadas en los últimos 14 días (${ra.data.length}) · revertir si te equivocaste</summary><div class="list" style="margin-top:10px">
+        ${ra.data.map(q => `<div class="item" data-rv="${q.id}" style="gap:6px"><div class="hd"><b style="font-size:15px">${exactTxt(q)} · ${esc(q.sellers?.full_name || '—')}</b><span class="pn-sub">${fecha(q.resolved_at)}</span></div>
+          <small class="pn-sub">Ref. ${esc(q.reference)} · cargó ${fmt(q.credit)}</small>
+          <div class="act"><button class="btn btn--no" type="button" data-revert>Revertir recarga</button></div><p class="acc-msg" data-msg role="status"></p></div>`).join('')}</div></details>` : ''}
+    </section>
     <form class="card2" id="dset" novalidate><h2>Distribuidores</h2>
       <p class="hint">Saldo total que tienen cargado (plata que ya recibiste y aún no han gastado): <b>${fmt(totalBal)}</b>.</p>
       <div class="grid2"><div class="field"><label for="d-disc">Descuento sobre el precio de tienda ($)</label><input id="d-disc" name="disc" inputmode="numeric" value="${esc(cfg.descuento_distribuidor ?? 1000)}"></div>
@@ -497,6 +504,12 @@ export async function distributors(db) {
       <p class="acc-msg" data-msg role="status"></p></article>`; }).join('') || `<p class="empty2">No hay distribuidores ${dfilter === 'todos' ? 'todavía' : 'en este estado'}.</p>`}</div>`;
 
   v.querySelectorAll('[data-df]').forEach(b => b.addEventListener('click', () => { dfilter = b.dataset.df; distributors(db); }));
+  v.querySelectorAll('[data-rv]').forEach(el => el.querySelector('[data-revert]').addEventListener('click', async () => {
+    if (!confirm('¿Revertir esta recarga? Se le quita el saldo (y el bono, si tuvo). Úsalo si la aprobaste y la plata no llegó.')) return;
+    lock(el, true);
+    const { error } = await db.rpc('admin_revert_recharge', { p_id: +el.dataset.rv, p_note: 'La plata no llegó' });
+    error ? (lock(el, false), fail(el, error)) : distributors(db);
+  }));
   v.querySelectorAll('[data-rq]').forEach(el => el.querySelectorAll('[data-rqa]').forEach(b => b.addEventListener('click', async () => {
     const a = b.dataset.rqa, ref = el.querySelector('[data-rqref]').value.trim(), note = el.querySelector('[data-rqnote]').value.trim();
     if (a === 'aprobar' && ref.replace(/[^A-Za-z0-9]/g, '').length < 4) return fail(el, new Error('Escribe la referencia del ingreso tal como aparece en tu app.'));

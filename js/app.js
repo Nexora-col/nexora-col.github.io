@@ -128,7 +128,8 @@ renderGrid();
 // textos fijos en dólares / PayPal para visitantes de otros países, y el botón COP / US$
 { const nf = byId('netflix');
   retext(document.body, nf ? [['Netflix desde $7.500', 'Netflix desde ' + fmt(minPrice(nf))]] : []);
-  if (intl) { const b = document.querySelector('.nq-box'); if (b) { b.querySelector('b').textContent = 'PayPal (dólares)'; b.querySelector('span').textContent = 'Te pasamos el link de PayPal cuando confirmemos tu pedido.'; } }
+  if (intl) { const t = document.querySelector('.trust div:nth-child(2) b'); if (t && nf) t.textContent = fmt(minPrice(nf)).replace('≈ ', '');
+    const b = document.querySelector('.nq-box'); if (b) { b.querySelector('b').textContent = 'PayPal (dólares)'; b.querySelector('span').textContent = 'Te pasamos el link de PayPal cuando confirmemos tu pedido.'; } }
   mountToggle(); }
 
 // ---------------------------------------------------------------- combos

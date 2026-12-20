@@ -1,31 +1,58 @@
-// NEXORA · moneda de la tienda: pesos en Colombia y dólares (con la comisión de PayPal incluida) en otros países.
-// Se elige sola por la zona horaria del visitante y se puede cambiar con el botón COP / US$ (queda guardada en este navegador).
+// NEXORA · moneda de la tienda. En Colombia, pesos y Nequi. En otros países el pago es por PayPal en dólares,
+// y los precios se muestran también en la moneda local (aproximados, con el cambio del día).
+// Se elige sola por la zona horaria del visitante y se cambia con el selector de moneda (queda guardada en este navegador).
 import config from '../supabase-config.js';
 
-const KEY = 'nexora-moneda';
+const KEY = 'nexora-moneda', FX_KEY = 'nexora-fx';
+export const CURRENCIES = {
+  COP: ['🇨🇴', '$', 'Pesos colombianos'], USD: ['🌎', 'US$', 'Dólares'], MXN: ['🇲🇽', 'MX$', 'Pesos mexicanos'], PEN: ['🇵🇪', 'S/', 'Soles'],
+  CLP: ['🇨🇱', 'CLP$', 'Pesos chilenos'], ARS: ['🇦🇷', 'AR$', 'Pesos argentinos'], EUR: ['🇪🇺', '€', 'Euros'], GTQ: ['🇬🇹', 'Q', 'Quetzales'],
+  CRC: ['🇨🇷', '₡', 'Colones'], DOP: ['🇩🇴', 'RD$', 'Pesos dominicanos'], BOB: ['🇧🇴', 'Bs', 'Bolivianos'], PYG: ['🇵🇾', '₲', 'Guaraníes'],
+  UYU: ['🇺🇾', '$U', 'Pesos uruguayos'], HNL: ['🇭🇳', 'L', 'Lempiras'],
+};
+// zona horaria → moneda (Venezuela, Ecuador, Panamá y El Salvador usan dólares)
+const TZ = [[/Bogota/, 'COP'], [/Mexico|Cancun|Merida|Monterrey|Chihuahua|Tijuana|Hermosillo|Mazatlan|Matamoros|Ojinaga|Bahia_Banderas/, 'MXN'],
+  [/Lima/, 'PEN'], [/Santiago|Punta_Arenas/, 'CLP'], [/Argentina|Buenos_Aires/, 'ARS'], [/Madrid|Canary|Ceuta/, 'EUR'], [/Guatemala/, 'GTQ'],
+  [/Costa_Rica/, 'CRC'], [/Santo_Domingo/, 'DOP'], [/La_Paz/, 'BOB'], [/Asuncion/, 'PYG'], [/Montevideo/, 'UYU'], [/Tegucigalpa/, 'HNL']];
 const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } })();
+const byTz = !tz ? 'COP' : (TZ.find(([re]) => re.test(tz)) || [0, 'USD'])[1];
 const saved = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
 const asked = (new URLSearchParams(location.search).get('moneda') || '').toUpperCase();
-export const cur = ['COP', 'USD'].includes(asked) ? asked : ['COP', 'USD'].includes(saved) ? saved : tz === 'America/Bogota' || !tz ? 'COP' : 'USD';
-export const intl = cur === 'USD';
+export let cur = CURRENCIES[asked] ? asked : CURRENCIES[saved] ? saved : byTz;
+export const intl = cur !== 'COP';   // fuera de Colombia: pago por PayPal en dólares
 
-let R = { tasa: 3100, recargo: 7, paypal: '', solo_colombia: ['netflix'] };
+let R = { tasa: 3100, recargo: 7, paypal: '', solo_colombia: ['netflix'] }, FX = null;
+// tasas de NEXORA (pesos por dólar) + cambio del dólar a la moneda local (se guarda 12 horas)
 export const rates = (async () => {
-  if (!config) return R;
-  try {
-    const r = await Promise.race([
-      fetch(`${config.url}/rest/v1/rpc/public_rates`, { method: 'POST', headers: { apikey: config.key, 'Content-Type': 'application/json' }, body: '{}' }),
-      new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), 3000))]);
-    if (r.ok) R = { ...R, ...(await r.json()) };
-  } catch (e) { console.warn('Tasas por defecto:', e.message); }
+  const jobs = [];
+  if (config) jobs.push(Promise.race([
+    fetch(`${config.url}/rest/v1/rpc/public_rates`, { method: 'POST', headers: { apikey: config.key, 'Content-Type': 'application/json' }, body: '{}' })
+      .then(r => r.ok ? r.json() : null).then(j => { if (j) R = { ...R, ...j }; }),
+    new Promise(ok => setTimeout(ok, 3000))]).catch(() => {}));
+  if (intl && cur !== 'USD') jobs.push((async () => {
+    try { const c = JSON.parse(localStorage.getItem(FX_KEY) || 'null'); if (c && Date.now() - c.at < 12 * 36e5 && c.rates?.[cur]) { FX = c.rates; return; } } catch {}
+    try {
+      const r = await Promise.race([fetch('https://open.er-api.com/v6/latest/USD'), new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), 3500))]);
+      const j = await r.json();
+      if (j?.rates?.[cur]) { FX = j.rates; try { localStorage.setItem(FX_KEY, JSON.stringify({ at: Date.now(), rates: j.rates })); } catch {} }
+    } catch (e) { console.warn('Sin cambio local, se muestran dólares:', e.message); }
+  })());
+  await Promise.all(jobs);
+  if (intl && cur !== 'USD' && !FX?.[cur]) cur = 'USD';   // sin cambio del día: dólares
   return R;
 })();
 
 export const fmtCOP = n => '$' + Math.round(n).toLocaleString('es-CO');
-export const fmtUSD = n => 'US$' + (n / (+R.tasa || 3100) * (1 + (+R.recargo || 0) / 100)).toFixed(2);
-export const fmt = n => intl ? fmtUSD(n) : fmtCOP(n);
+export const toUSD = n => n / (+R.tasa || 3100) * (1 + (+R.recargo || 0) / 100);
+export const fmtUSD = n => 'US$' + toUSD(n).toFixed(2);
+function fmtLocal(n) {
+  const v = toUSD(n) * FX[cur], big = v >= 100;
+  return '≈ ' + CURRENCIES[cur][1] + v.toLocaleString('es-CO', { minimumFractionDigits: big ? 0 : 2, maximumFractionDigits: big ? 0 : 2 });
+}
+export const fmt = n => !intl ? fmtCOP(n) : cur === 'USD' ? fmtUSD(n) : fmtLocal(n);
+// total para mensajes: en moneda local se agrega lo que se paga de verdad en dólares
+export const fmtPay = n => !intl || cur === 'USD' ? fmt(n) : `${fmtLocal(n)} (pagas ${fmtUSD(n)} por PayPal)`;
 export const paypal = () => R.paypal || '';
-// cómo se paga, para los mensajes de WhatsApp
 export const payLine = nequiTx => intl ? `Pago por PayPal${paypal() ? ` (${paypal()})` : ''}, en dólares.` : `Pago por Nequi al ${nequiTx}.`;
 
 // Fuera de Colombia, de las plataformas marcadas solo se ofrece la pantalla internacional (y se quitan los combos que no aplican)
@@ -48,25 +75,26 @@ export function retext(root = document.body, extra = []) {
     ['Al Nequi 302 855 7124, cuando confirmamos tu pedido en el chat.', 'Por PayPal en dólares, cuando confirmamos tu pedido en el chat.'],
     ['Por Nequi, al número 302 855 7124. Lo ves al enviar tu pedido y también va en tu mensaje de WhatsApp.', 'Por PayPal, en dólares. Te pasamos el link al confirmar tu pedido por WhatsApp.'],
     ['en Colombia, con pago por Nequi', 'en Colombia y otros países, con pago por Nequi o PayPal'],
-    ['Pago por Nequi', 'Pago por PayPal'], ['Pagas por Nequi', 'Pagas por PayPal'], ['paga por Nequi', 'paga por PayPal'],
-    ['Pago por Nequi ' + '302 855 7124', 'Pago por PayPal'], ...extra];
+    ['Pago por Nequi', 'Pago por PayPal'], ['Pagas por Nequi', 'Pagas por PayPal'], ['paga por Nequi', 'paga por PayPal'], ...extra];
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) { let t = n.nodeValue; for (const [a, b] of pairs) t = t.split(a).join(b); if (t !== n.nodeValue) n.nodeValue = t; }
 }
 
-// Botón flotante COP / US$
+// Selector de moneda (flotante, o dentro de la página si se le da un elemento)
 export function mountToggle(after = null) {
   const st = document.createElement('style');
-  st.textContent = `.cur-tg{position:fixed;left:16px;bottom:16px;z-index:60;display:flex;padding:4px;gap:4px;border-radius:99px;background:rgb(10 12 18/.85);border:1px solid rgb(255 255 255/.14);backdrop-filter:blur(12px);font:700 13px "Plus Jakarta Sans",system-ui,sans-serif}
-  .cur-tg button{all:unset;cursor:pointer;padding:8px 12px;border-radius:99px;color:#c9d0db}.cur-tg button[aria-pressed=true]{background:#f2f4f8;color:#05060a}
-  .cur-tg button:focus-visible{outline:2px solid #35d0ff}`;
+  st.textContent = `.cur-tg{position:fixed;left:16px;bottom:16px;z-index:60;display:grid;gap:2px;padding:6px 10px;border-radius:16px;background:rgb(10 12 18/.88);border:1px solid rgb(255 255 255/.14);backdrop-filter:blur(12px);font:600 13px "Plus Jakarta Sans",system-ui,sans-serif;color:#c9d0db;max-width:calc(100vw - 110px)}
+  .cur-tg select{all:unset;cursor:pointer;color:#f2f4f8;font-weight:800;font-size:14px;padding-right:14px;background:linear-gradient(45deg,transparent 50%,#c9d0db 50%) right 2px center/5px 5px no-repeat,linear-gradient(135deg,#c9d0db 50%,transparent 50%) right -3px center/5px 5px no-repeat}
+  .cur-tg select option{background:#11131b;color:#f2f4f8}.cur-tg small{font-size:11px;font-weight:500;opacity:.8}.cur-tg:focus-within{outline:2px solid #35d0ff}`;
   document.head.append(st);
-  const d = document.createElement('div');
-  d.className = 'cur-tg'; if (after) d.style.cssText = 'position:static;width:max-content;margin:12px auto 0'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Moneda de los precios');
-  d.innerHTML = `<button type="button" data-c="COP" aria-pressed="${!intl}">🇨🇴 COP</button><button type="button" data-c="USD" aria-pressed="${intl}">🌎 US$</button>`;
-  d.addEventListener('click', e => {
-    const b = e.target.closest('[data-c]'); if (!b || b.dataset.c === cur) return;
-    try { localStorage.setItem(KEY, b.dataset.c); } catch {}
+  const d = document.createElement('label');
+  d.className = 'cur-tg';
+  if (after) d.style.cssText = 'position:static;width:max-content;margin:12px auto 0;text-align:center';
+  d.innerHTML = `<select aria-label="Moneda de los precios">${Object.entries(CURRENCIES).map(([k, [f, , name]]) =>
+    `<option value="${k}"${k === cur ? ' selected' : ''}>${f} ${k} · ${name}</option>`).join('')}</select>
+    ${intl ? `<small>${cur === 'USD' ? 'Pagas en dólares por PayPal' : 'Precio aproximado · pagas en dólares por PayPal'}</small>` : ''}`;
+  d.querySelector('select').addEventListener('change', e => {
+    try { localStorage.setItem(KEY, e.target.value); } catch {}
     const u = new URL(location.href); u.searchParams.delete('moneda'); location.href = u.href;
   });
   if (after) after.after(d); else document.body.append(d);
