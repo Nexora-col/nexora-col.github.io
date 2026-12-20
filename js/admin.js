@@ -1,6 +1,6 @@
 // NEXORA · panel del administrador: resumen, vendedores, pedidos, comisiones, retiros y catálogo.
 import { gate, esc, fmt, fecha, pill, METHOD, why } from './panel.js';
-import { summary, commissions, payouts, catalogAdmin, suscripciones, planDays } from './admin-extra.js?v=3';
+import { summary, commissions, payouts, catalogAdmin, suscripciones, planDays } from './admin-extra.js?v=4';
 
 const app = document.getElementById('app');
 const TABS = [['resumen', 'Resumen'], ['vendedores', 'Vendedores'], ['pedidos', 'Pedidos'], ['comisiones', 'Comisiones'], ['retiros', 'Retiros'], ['catalogo', 'Catálogo'], ['suscripciones', 'Suscripciones']];
