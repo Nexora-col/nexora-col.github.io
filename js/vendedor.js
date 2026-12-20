@@ -180,26 +180,32 @@ function active(db, d, prices) {
   const SUG = intl ? [10, 20, 50] : [20000, 50000, 100000];
   const quick = `<div class="chips" role="group" aria-label="Recargas sugeridas">${SUG.map(n => `<button type="button" data-sug="${n}">${showAmt(n)}${bPct && n >= bMin ? ` <span>+${bPct}%</span>` : ''}</button>`).join('')}</div>
     ${bPct ? `<p class="hint">🎁 Recarga ${showAmt(bMin)} o más y te regalamos <b>${bPct}% extra</b> de saldo.</p>` : ''}`;
-  const recargaTxt = amt => `Hola NEXORA, soy ${s.full_name} (distribuidor ${s.code}). Te envié ${amt ? (intl ? 'US$' + amt : fmt(amt)) : 'una recarga'} por ${intl ? 'PayPal' : 'Nequi'} para mi saldo${bPct && amt >= bMin ? ` (con el bono del ${bPct}%)` : ''}. Adjunto el comprobante.`;
+  const exactTxt = q => q.currency === 'USD' ? 'US$' + (+q.exact).toFixed(2) : fmt(+q.exact);
+  const recargaTxt = q => `Hola NEXORA, soy ${s.full_name} (distribuidor ${s.code}). Hice la recarga #${q.id}: envié exactamente ${exactTxt(q)} por ${q.currency === 'USD' ? 'PayPal' : 'Nequi'}. Adjunto el comprobante.`;
+  const openReq = (d.recharges || []).find(q => q.status === 'pendiente');
 
   app.innerHTML = `<div><h1 class="pn-h">Hola, ${esc(s.full_name.split(' ')[0])}</h1><p class="pn-sub">Distribuidor <b>${esc(s.code)}</b> · compra a precio mayorista y vende a tu precio.</p></div>
 
   <section class="card2"><div class="row2" style="justify-content:space-between"><h2>Tu saldo</h2>${pill(s.status)}</div>
     <div class="big-code">${money(d.balance)}</div>
     ${intl ? `<p class="hint">≈ ${fmt(d.balance)} pesos colombianos. Precios en dólares (US$), con la comisión de PayPal incluida.</p>` : ''}
-    <details class="item" style="background:rgb(255 255 255/.03)"><summary style="cursor:pointer;font-weight:700">Recargar saldo</summary>
-      ${intl ? `<ol class="pn-sub" style="margin:8px 0 0;padding-left:20px;display:grid;gap:6px">
-          <li>Envía el monto que quieras en dólares (USD) por PayPal${usdCfg.paypal ? '' : ' (escríbenos y te pasamos el PayPal)'}.</li>
-          <li>Mándanos el comprobante por WhatsApp. Te cargamos el saldo apenas lo veamos.</li></ol>
-        ${quick}
-        <div class="field"><label for="r-amt">¿Cuántos dólares vas a enviar?</label><input id="r-amt" inputmode="decimal" placeholder="20"></div>
-        ${usdCfg.paypal ? `<a class="btn btn--p" data-paypal href="${esc(usdCfg.paypal)}" target="_blank" rel="noopener">Pagar por PayPal</a>` : ''}`
-      : `<ol class="pn-sub" style="margin:8px 0 0;padding-left:20px;display:grid;gap:6px">
-          <li>Envía el monto que quieras al Nequi de NEXORA: <b>${NEQUI_TX}</b> <button class="btn btn--g" type="button" data-nequi style="height:32px;padding:0 12px;font-size:13px">Copiar</button></li>
-          <li>Mándanos la captura por WhatsApp. Te cargamos el saldo apenas la veamos.</li></ol>
-        ${quick}
-        <div class="field"><label for="r-amt">¿Cuánto recargaste?</label><input id="r-amt" inputmode="numeric" placeholder="20000"></div>`}
-      <a class="btn btn--ok" data-recarga href="https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(recargaTxt(0))}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
+    <details class="item" style="background:rgb(255 255 255/.03)"${openReq ? ' open' : ''}><summary style="cursor:pointer;font-weight:700">Recargar saldo</summary>
+      ${openReq ? `<div style="display:grid;gap:10px;margin-top:8px">
+          <p class="pn-sub" style="margin:0">Recarga #${openReq.id}. Envía <b>exactamente</b> este monto ${openReq.currency === 'USD' ? 'por PayPal' : `al Nequi de NEXORA <b>${NEQUI_TX}</b>`}:</p>
+          <div class="big-code" style="font-size:40px">${exactTxt(openReq)}</div>
+          <p class="hint" style="margin:0">⚠️ Los últimos dígitos identifican tu pago. Si envías otro monto no lo podremos reconocer. (vence ${fecha(openReq.expires_at)})
+            Se te cargan <b>${money(openReq.credit)}</b> de saldo${bPct && (openReq.currency === 'USD' ? +openReq.exact >= bMin : openReq.credit >= bMin) ? ` + ${bPct}% de bono` : ''}.</p>
+          <div class="act" style="display:flex;flex-wrap:wrap;gap:8px">
+            <button class="btn btn--g" type="button" data-copyamt="${openReq.currency === 'USD' ? (+openReq.exact).toFixed(2) : Math.round(openReq.exact)}">Copiar monto</button>
+            ${openReq.currency === 'COP' ? '<button class="btn btn--g" type="button" data-nequi>Copiar Nequi</button>'
+              : usdCfg.paypal ? `<a class="btn btn--p" href="${esc(/paypal\.me\//i.test(usdCfg.paypal) ? usdCfg.paypal.replace(/\/+$/, '') + '/' + (+openReq.exact).toFixed(2) + 'USD' : usdCfg.paypal)}" target="_blank" rel="noopener">Pagar por PayPal</a>` : ''}</div>
+          <a class="btn btn--ok" href="https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(recargaTxt(openReq))}" target="_blank" rel="noopener">Ya pagué: enviar comprobante por WhatsApp</a>
+          <button class="linkish" type="button" data-cancelreq="${openReq.id}">Cancelar esta recarga</button></div>`
+      : `${quick}
+        <div class="field"><label for="r-amt">¿Cuánto quieres recargar?${intl ? ' (US$)' : ''}</label><input id="r-amt" inputmode="decimal" placeholder="${intl ? '20' : '20000'}"></div>
+        <p class="hint" style="margin:0">Te daremos un monto exacto para pagar, así reconocemos tu pago al instante.</p>
+        <p class="acc-msg" data-rmsg role="status"></p>
+        <button class="btn btn--ok" type="button" data-genreq>Generar recarga</button>`}
     </details>
   </section>
 
@@ -253,16 +259,25 @@ function active(db, d, prices) {
   app.querySelector('[data-nequi]')?.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(NEQUI); e.target.textContent = 'Copiado ✓'; } catch { e.target.textContent = NEQUI; }
   });
-  const ra = app.querySelector('#r-amt'), rl = app.querySelector('[data-recarga]');
+  app.querySelector('[data-copyamt]')?.addEventListener('click', async e => {
+    try { await navigator.clipboard.writeText(e.target.dataset.copyamt); e.target.textContent = 'Copiado ✓'; } catch { e.target.textContent = e.target.dataset.copyamt; }
+  });
+  app.querySelector('[data-cancelreq]')?.addEventListener('click', async e => {
+    if (!confirm('¿Cancelar esta recarga? Si ya enviaste el dinero, NO la canceles: mándanos el comprobante.')) return;
+    await db.rpc('dist_cancel_recharge', { p_id: +e.target.dataset.cancelreq }); render(db);
+  });
+  const ra = app.querySelector('#r-amt');
   app.querySelectorAll('[data-sug]').forEach(b => b.addEventListener('click', () => {
-    app.querySelectorAll('[data-sug]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    ra.value = b.dataset.sug; ra.dispatchEvent(new Event('input'));
+    app.querySelectorAll('[data-sug]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); ra.value = b.dataset.sug;
   }));
-  ra.addEventListener('input', () => {
-    const n = intl ? Math.round((parseFloat(ra.value.replace(',', '.')) || 0) * 100) / 100 : parseInt(ra.value.replace(/\D/g, ''), 10) || 0;
-    rl.href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(recargaTxt(n))}`;
-    const pp = app.querySelector('[data-paypal]');   // paypal.me acepta el monto al final del link
-    if (pp && /paypal\.me\//i.test(usdCfg.paypal)) pp.href = usdCfg.paypal.replace(/\/+$/, '') + (n ? `/${n}USD` : '');
+  app.querySelector('[data-genreq]')?.addEventListener('click', async e => {
+    const m = app.querySelector('[data-rmsg]');
+    const n = intl ? parseFloat(String(ra.value).replace(',', '.')) || 0 : parseInt(String(ra.value).replace(/\D/g, ''), 10) || 0;
+    if (intl ? n < 2 || n > 600 : n < 5000 || n > 2000000) return say(m, intl ? 'La recarga debe ser de US$2 a US$600.' : 'La recarga debe ser de $5.000 a $2.000.000.');
+    e.target.disabled = true;
+    const { error } = await db.rpc('dist_request_recharge', { p_amount: n });
+    if (error) { e.target.disabled = false; return say(m, why(error)); }
+    render(db);
   });
 
   // ---- catálogo con logos, como en la tienda
@@ -368,11 +383,11 @@ function active(db, d, prices) {
   });
 
   // se actualiza solo: cada 30 s si hay algo en proceso, y siempre al volver a la pestaña
-  const sig = x => JSON.stringify([x.balance, x.purchases.map(p => p.code + p.status), x.withdrawals.map(w => w.id + w.status)]);
+  const sig = x => JSON.stringify([x.balance, x.purchases.map(p => p.code + p.status), x.withdrawals.map(w => w.id + w.status), (x.recharges || []).map(q => q.id + q.status)]);
   const busy = () => document.activeElement && app.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
   const check = async () => { if (busy() || document.querySelector('dialog[open]')) return;
     const { data } = await db.rpc('dist_dashboard'); if (data && sig(data) !== sig(d)) render(db); };
-  const pending = d.purchases.some(p => ['pendiente', 'por_pagar'].includes(p.status)) || d.withdrawals.some(w => ['solicitado', 'aprobado'].includes(w.status));
+  const pending = d.purchases.some(p => ['pendiente', 'por_pagar'].includes(p.status)) || d.withdrawals.some(w => ['solicitado', 'aprobado'].includes(w.status)) || !!openReq;
   if (pending) timer = setInterval(check, 30000);
   onVisible = () => { if (document.visibilityState === 'visible') check(); };
 }

@@ -436,6 +436,8 @@ export async function distributors(db) {
     db.from('wallet_moves').select('seller_id,amount,kind,reference,note,created_at').order('created_at', { ascending: false }),
     db.from('settings').select('key,value').in('key', ['descuento_distribuidor', 'tasa_usd', 'recargo_paypal', 'paypal_link', 'bono_pct', 'bono_min_cop', 'bono_min_usd']),
   ]);
+  const rq = await db.from('recharge_requests').select('id,currency,exact,credit,status,created_at,expires_at,sellers(code,full_name,phone,country)').eq('status', 'pendiente').order('created_at');
+  const reqs = (rq.data || []).filter(q => new Date(q.expires_at) > new Date());
   const cfg = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
   const tasa = +cfg.tasa_usd || 3100, rec = +cfg.recargo_paypal || 0;
   const usd = cop => 'US$' + (cop / tasa * (1 + rec / 100)).toFixed(2);
@@ -451,7 +453,18 @@ export async function distributors(db) {
   const acts = { pendiente: [['activo', 'Aprobar', 'btn--ok'], ['rechazado', 'Rechazar', 'btn--no']], activo: [['suspendido', 'Suspender', 'btn--no']],
     suspendido: [['activo', 'Reactivar', 'btn--ok'], ['rechazado', 'Dar de baja', 'btn--no']], rechazado: [['activo', 'Aprobar de todas formas', 'btn--g']] };
   const KIND = { recarga: 'Recarga', compra: 'Compra', reembolso: 'Devolución', ajuste: 'Ajuste', bono: 'Bono', retiro: 'Retiro' };
-  v.innerHTML = `<form class="card2" id="dset" novalidate><h2>Distribuidores</h2>
+  const exactTxt = q => q.currency === 'USD' ? 'US$' + (+q.exact).toFixed(2) : fmt(+q.exact);
+  v.innerHTML = `<section class="card2" style="${reqs.length ? 'border-color:rgb(255 207 107/.6)' : ''}"><h2>Recargas por aprobar${reqs.length ? ` (${reqs.length})` : ''}</h2>
+      <p class="hint">Apruébala <b>solo si ves en tu ${'Nequi o PayPal'} un ingreso de exactamente ese monto</b>, recibido después de la hora de la solicitud. No te fíes de capturas: revisa tu propia app. Cada referencia solo sirve una vez.</p>
+      <div class="list">${reqs.map(q => `<article class="item sus sus-pronto" data-rq="${q.id}">
+        <div class="hd"><b>${exactTxt(q)} · ${esc(q.sellers?.full_name || '—')}</b><span class="status st-pendiente">#${q.id}</span></div>
+        <dl><dt>Busca en</dt><dd><b>${q.currency === 'USD' ? 'PayPal' : 'Nequi'}</b>: ingreso de <b>exactamente ${exactTxt(q)}</b> desde ${fecha(q.created_at)}</dd>
+          <dt>Se carga</dt><dd>${fmt(q.credit)} de saldo${q.currency === 'USD' ? ` (US$ × ${tasa} − ${rec} %)` : ''}</dd><dt>Vence</dt><dd>${fecha(q.expires_at)}</dd></dl>
+        <div class="grid2"><div class="field"><label class="hint" for="rqr-${q.id}">Referencia del ingreso (de tu app)</label><input id="rqr-${q.id}" data-rqref maxlength="80"></div>
+          <div class="field"><label class="hint" for="rqn-${q.id}">Nota (opcional)</label><input id="rqn-${q.id}" data-rqnote maxlength="200"></div></div>
+        <div class="act"><button class="btn btn--ok" type="button" data-rqa="aprobar">Lo vi en mi app: aprobar</button><button class="btn btn--no" type="button" data-rqa="rechazar">Rechazar</button></div>
+        <p class="acc-msg" data-msg role="status"></p></article>`).join('') || '<p class="empty2">No hay recargas pendientes. Los distribuidores las piden desde su panel.</p>'}</div></section>
+    <form class="card2" id="dset" novalidate><h2>Distribuidores</h2>
       <p class="hint">Saldo total que tienen cargado (plata que ya recibiste y aún no han gastado): <b>${fmt(totalBal)}</b>.</p>
       <div class="grid2"><div class="field"><label for="d-disc">Descuento sobre el precio de tienda ($)</label><input id="d-disc" name="disc" inputmode="numeric" value="${esc(cfg.descuento_distribuidor ?? 1000)}"></div>
         <div class="field"><label for="d-pp">Tu link de PayPal (para distribuidores de otros países)</label><input id="d-pp" name="pp" maxlength="200" placeholder="https://paypal.me/tuusuario" value="${esc(cfg.paypal_link || '')}"></div>
@@ -471,10 +484,11 @@ export async function distributors(db) {
         <dt>Correo</dt><dd>${esc(x.profiles?.email || '—')}</dd><dt>Ciudad</dt><dd>${esc(x.city || '—')}</dd>
         <dt>Solicitud</dt><dd>${fecha(x.created_at)}${x.approved_at ? ' · aprobado ' + fecha(x.approved_at) : ''}</dd>
         ${x.admin_note ? `<dt>Nota</dt><dd>${esc(x.admin_note)}</dd>` : ''}</dl>
-      ${x.status === 'activo' ? `<div class="grid2"><div class="field"><label class="hint" for="ra-${x.id}">${x.country !== 'CO' ? 'Dólares que te envió por PayPal (US$)' : 'Monto que te envió por Nequi'}</label><input id="ra-${x.id}" data-amt data-usd="${x.country !== 'CO' ? 1 : ''}" inputmode="decimal" placeholder="${x.country !== 'CO' ? '20' : '20000'}">
+      ${x.status === 'activo' ? `<div class="grid2"><div class="field"><label class="hint" for="ra-${x.id}">${x.country !== 'CO' ? 'Dólares a descontar (US$)' : 'Monto a descontar'}</label><input id="ra-${x.id}" data-amt data-usd="${x.country !== 'CO' ? 1 : ''}" inputmode="decimal" placeholder="${x.country !== 'CO' ? '20' : '20000'}">
           ${x.country !== 'CO' ? '<p class="hint" data-conv></p>' : ''}</div>
-        <div class="field"><label class="hint" for="rr-${x.id}">Referencia del comprobante${x.country !== 'CO' ? ' (ID de transacción de PayPal)' : ''}</label><input id="rr-${x.id}" data-ref maxlength="80"></div></div>
-        <div class="act"><button class="btn btn--ok" type="button" data-w="recarga">Cargar saldo</button><button class="btn btn--g" type="button" data-w="ajuste">Descontar saldo</button></div>` : ''}
+        <div class="field"><label class="hint" for="rr-${x.id}">Motivo (opcional)</label><input id="rr-${x.id}" data-ref maxlength="80"></div></div>
+        <div class="act"><button class="btn btn--g" type="button" data-w="ajuste">Descontar saldo</button></div>
+        <p class="hint" style="margin:0">Las recargas se aprueban arriba, en "Recargas por aprobar".</p>` : ''}
       <div class="field"><label class="hint" for="sn-${x.id}">Nota (opcional; la ve si lo rechazas o suspendes)</label><input id="sn-${x.id}" data-note maxlength="200"></div>
       <div class="act">${(acts[x.status] || []).map(([st2, l, c]) => `<button class="btn ${c}" type="button" data-st="${st2}">${l}</button>`).join('')}</div>
       ${moves[x.id]?.length ? `<details><summary class="hint" style="cursor:pointer">Movimientos (${moves[x.id].length})</summary><table class="table"><tbody>
@@ -483,6 +497,14 @@ export async function distributors(db) {
       <p class="acc-msg" data-msg role="status"></p></article>`; }).join('') || `<p class="empty2">No hay distribuidores ${dfilter === 'todos' ? 'todavía' : 'en este estado'}.</p>`}</div>`;
 
   v.querySelectorAll('[data-df]').forEach(b => b.addEventListener('click', () => { dfilter = b.dataset.df; distributors(db); }));
+  v.querySelectorAll('[data-rq]').forEach(el => el.querySelectorAll('[data-rqa]').forEach(b => b.addEventListener('click', async () => {
+    const a = b.dataset.rqa, ref = el.querySelector('[data-rqref]').value.trim(), note = el.querySelector('[data-rqnote]').value.trim();
+    if (a === 'aprobar' && ref.replace(/[^A-Za-z0-9]/g, '').length < 4) return fail(el, new Error('Escribe la referencia del ingreso tal como aparece en tu app.'));
+    if (!confirm(a === 'aprobar' ? `¿Viste en tu app un ingreso de EXACTAMENTE ${el.querySelector('.hd b').textContent.split(' · ')[0]}, recibido después de la solicitud?` : '¿Rechazar esta recarga?')) return;
+    lock(el, true);
+    const { error } = await db.rpc('admin_recharge', { p_id: +el.dataset.rq, p_action: a, p_reference: ref, p_note: note });
+    error ? (lock(el, false), fail(el, error)) : distributors(db);
+  })));
   const ds = v.querySelector('#dset');
   ds.addEventListener('submit', async e => { e.preventDefault();
     const d = parseInt(String(ds.disc.value).replace(/\D/g, ''), 10), t = parseInt(String(ds.tasa.value).replace(/\D/g, ''), 10);
@@ -507,13 +529,13 @@ export async function distributors(db) {
       const amt = ai ? readAmt() : 0, ref = el.querySelector('[data-ref]').value.trim();
       if (!(amt > 0)) return fail(el, new Error('Escribe el monto.'));
       const kind = b.dataset.w, name = el.querySelector('.hd b').textContent;
-      if (kind === 'recarga' && ref.replace(/[^A-Za-z0-9]/g, '').length < 4) return fail(el, new Error(`Escribe la referencia completa del comprobante de ${isUsd ? 'PayPal' : 'Nequi'}.`));
+
       const shown = isUsd ? `US$${ai.value} (${fmt(amt)})` : fmt(amt);
       const bp = +cfg.bono_pct || 0, bmin = isUsd ? usdToCop(+cfg.bono_min_usd || 50) : +cfg.bono_min_cop || 100000;
       const bonoTxt = kind === 'recarga' && bp && amt >= bmin - 1 ? ` Se le suma el bono del ${bp}% (${fmt(Math.round(amt * bp / 100))}).` : '';
       if (!confirm(kind === 'recarga' ? `¿Cargar ${shown} al saldo de ${name}?${bonoTxt} Hazlo solo si ya viste esa plata llegar HOY a tu ${isUsd ? 'PayPal' : 'Nequi'}, con esa misma referencia.` : `¿Descontar ${shown} del saldo de ${name}?`)) return;
       lock(el, true);
-      const { error } = await db.rpc('admin_wallet', { p_seller: id, p_amount: kind === 'recarga' ? amt : -amt, p_kind: kind, p_reference: ref, p_note: kind === 'ajuste' ? 'Descuento manual' : isUsd ? `PayPal US$${ai.value}` : '' });
+      const { error } = await db.rpc('admin_wallet', { p_seller: id, p_amount: kind === 'recarga' ? amt : -amt, p_kind: kind, p_reference: ref, p_note: ref || 'Descuento manual' });
       error ? (lock(el, false), fail(el, error)) : distributors(db); }));
   });
 }

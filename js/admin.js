@@ -1,6 +1,6 @@
 // NEXORA · panel del administrador: resumen, vendedores, pedidos, comisiones, retiros y catálogo.
 import { gate, esc, fmt, fecha, pill, METHOD, why } from './panel.js';
-import { summary, catalogAdmin, suscripciones, renewalAlerts, distributors, deliveries, withdrawals } from './admin-extra.js?v=11';
+import { summary, catalogAdmin, suscripciones, renewalAlerts, distributors, deliveries, withdrawals } from './admin-extra.js?v=12';
 
 const app = document.getElementById('app');
 const TABS = [['resumen', 'Resumen'], ['entregas', 'Entregas'], ['distribuidores', 'Distribuidores'], ['retiros', 'Retiros'], ['pedidos', 'Pedidos'], ['suscripciones', 'Suscripciones'], ['catalogo', 'Catálogo']];
@@ -31,6 +31,8 @@ async function start() {
     const t = app.querySelector('[data-tab=entregas]'); if (t) t.textContent = count ? `Entregas (${count})` : 'Entregas';
     const { count: wc } = await db.from('payout_requests').select('id', { count: 'exact', head: true }).in('status', ['solicitado', 'aprobado']);
     const r = app.querySelector('[data-tab=retiros]'); if (r) r.textContent = wc ? `Retiros (${wc})` : 'Retiros';
+    const { count: rc } = await db.from('recharge_requests').select('id', { count: 'exact', head: true }).eq('status', 'pendiente').gt('expires_at', new Date().toISOString());
+    const ds = app.querySelector('[data-tab=distribuidores]'); if (ds) ds.textContent = rc ? `Distribuidores (${rc})` : 'Distribuidores';
   };
   badge(); setInterval(badge, 60 * 1000);
   app.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('click', badge));
